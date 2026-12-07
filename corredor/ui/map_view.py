@@ -115,6 +115,8 @@ class MapView:
                 text = f"{conn.resistance}/{conn.max_resistance}"
                 if conn.destroyed and conn.rebuild_done_at is not None:
                     text = f"rebuild {conn.rebuild_done_at:.0f}s ({conn.rebuild_crew}p)"
+                elif conn.destroyed:
+                    text = f"down: needs {conn.rebuild_crew} idle at base"
                 surface.blit(theme.font(11).render(text, True, color), (mid[0] + 4, mid[1] - 14))
             else:
                 color = theme.PATH if conn.foot_time is not None else theme.MOTO_ONLY

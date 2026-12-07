@@ -40,7 +40,8 @@ class Simulation:
         self.soldiers = {}
         self.budget = Budget(self.params.budget)
         self.armory = Armory(self.budget, self.elevated.base_id, self.soldiers, self.log)
-        self.bridges = BridgeMaintenance(self.elevated, self.log)
+        self.bridges = BridgeMaintenance(self.elevated, self.log, self.soldiers,
+                                         self.elevated.base_id)
         self.ground = GroundTransport(self.elevated, self.towers, self.soldiers,
                                       self.bridges, self.log)
         self.helicopters = build_fleet(scenario.helicopters, self.elevated.base_id)

@@ -5,6 +5,7 @@ IDLE = "idle"            # standing on a G_E vertex, not inside a tower
 IN_TOWER = "in_tower"    # garrisoned, able to attack
 IN_TRANSIT = "in_transit"
 STOPPED = "stopped"      # waiting on a vertex because no route exists
+REBUILDING = "rebuilding"  # part of a bridge rebuild crew, busy until it ends
 
 
 class Soldier:
