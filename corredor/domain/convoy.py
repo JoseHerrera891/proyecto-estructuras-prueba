@@ -26,6 +26,7 @@ class Convoy:
         self.edge = None          # corridor being walked
         self.origin = None        # start vertex of that corridor
         self.elapsed = 0.0        # seconds spent on the current corridor
+        self.carry = 0.0          # part of the last tick left after arriving
         self.decision = None      # last RouteDecision
         self.visited = [entrance]
 
@@ -46,7 +47,10 @@ class Convoy:
         self.edge = decision.edge
         self.origin = self.node
         self.node = None
-        self.elapsed = 0.0
+        # The decision is taken at the end of the tick, but the convoy arrived
+        # earlier inside it: that leftover time is already spent walking.
+        self.elapsed = self.carry
+        self.carry = 0.0
 
     def progress(self):
         if not self.moving:
@@ -58,13 +62,15 @@ class Convoy:
         if not self.moving:
             return None
         self.elapsed += dt
-        if self.elapsed + 1e-9 < self.edge.data.travel_time:
+        travel = self.edge.data.travel_time
+        if self.elapsed + 1e-9 < travel:
             return None
         arrived = self.edge.other(self.origin)
         self.previous = self.origin
         self.node = arrived
         self.edge = None
         self.origin = None
+        self.carry = max(0.0, self.elapsed - travel)
         self.elapsed = 0.0
         self.visited.append(arrived)
         return arrived

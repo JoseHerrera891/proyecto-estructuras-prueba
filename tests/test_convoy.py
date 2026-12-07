@@ -35,6 +35,16 @@ class ConvoyTest(unittest.TestCase):
         self.assertEqual((convoy.node, convoy.previous), ("M", "E"))
         self.assertFalse(convoy.moving)
 
+    def test_leftover_time_is_not_lost(self):
+        maze = straight_maze()
+        convoy = Convoy(build_machines({"robot": 1}), "E")
+        weights = {e.id: e.data.travel_time for e in maze.edges()}
+        convoy.start(decide_route(maze, "E", None, weights))
+        self.assertEqual(convoy.advance(5.75), "M")   # arrived 0.75 s ago
+        convoy.start(decide_route(maze, "M", "E", weights))
+        self.assertIsNone(convoy.advance(9.0))
+        self.assertEqual(convoy.advance(0.25), "S")   # 5 + 10 = 15 s total
+
     def test_destroyed_when_all_dead(self):
         convoy = Convoy(build_machines({"robot": 2}), "E")
         for m in convoy.machines:
