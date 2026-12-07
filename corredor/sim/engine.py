@@ -57,6 +57,7 @@ class Simulation:
         self.outcome = None
         self.recent_shots = []
         self.weights = {}
+        self.weights_time = None
         for line in self.plan.summary_lines():
             self.log.add(0.0, "plan", line)
 
@@ -141,6 +142,7 @@ class Simulation:
         defenders = defenders_from_towers(self.elevated, self.towers, self.soldiers,
                                           self.params.beta)
         self.weights = danger_table(self.maze, defenders, self.params.alpha)
+        self.weights_time = self.time
         node = self.convoy.node
         decision = decide_route(self.maze, node, self.convoy.previous,
                                 {k: v.weight for k, v in self.weights.items()})

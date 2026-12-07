@@ -48,8 +48,9 @@ def draw_routes(surface, rect, sim, orders):
         lines.append(f"Planned route: {' -> '.join(sim.planned_route())}")
         lines.append(f"Visited: {' -> '.join(sim.convoy.visited[-12:])}")
     lines.append("")
-    lines.append((f"Corridor weights (alpha={sim.params.alpha:g}), most dangerous first",
-                  theme.WARN))
+    when = "-" if sim.weights_time is None else f"{sim.weights_time:.1f}s"
+    lines.append((f"Corridor weights (alpha={sim.params.alpha:g}) computed at the last "
+                  f"intersection ({when}), most dangerous first", theme.WARN))
     ranked = sorted(sim.weights.values(), key=lambda w: -w.potential)
     for info in ranked[:10]:
         rates = "/".join(f"{r:.0f}" for r in info.rates)
