@@ -8,7 +8,7 @@ by leg (one edge per leg) on the logical clock.
 from corredor.domain.catalog import MOTO_CAPACITY
 from corredor.domain.elevated import FOOT, MOTO
 from corredor.domain.event_log import OpResult
-from corredor.domain.units import IDLE, IN_TOWER, IN_TRANSIT
+from corredor.domain.units import IDLE, IN_TOWER, IN_TRANSIT, STOPPED
 from corredor.logistics.routing import ground_route
 
 ORDERABLE = (IDLE, IN_TOWER)
@@ -132,3 +132,77 @@ class GroundTransport:
         edge = transfer.route[0]
         transfer.leg_start = start_time
         transfer.leg_end = start_time + edge.data.time_for(transfer.mode)
+
+    # ---- clock driven progress -------------------------------------------
+    def update(self, now):
+        """Advance every transfer up to `now` and handle bridge rebuilds."""
+        if self.bridges.update(now):
+            self.retry_stopped(now)
+        for transfer in list(self.transfers):
+            while not transfer.stopped and transfer.leg_end <= now + 1e-9:
+                if self._finish_leg(transfer):
+                    break
+
+    def _finish_leg(self, transfer):
+        """Close the current leg. Returns True when the transfer ended."""
+        edge = transfer.route.pop(0)
+        at = transfer.leg_end
+        transfer.vertex = edge.other(transfer.vertex)
+        if transfer.mode == MOTO:
+            self.bridges.register_crossing(edge.id, at)
+        if transfer.vertex == transfer.destination:
+            self._land(transfer, at)
+            return True
+        if any(not e.enabled for e in transfer.route):
+            # A bridge ahead fell: replan from this vertex before entering.
+            self._replan(transfer, at, "route blocked by a destroyed bridge")
+            if transfer.stopped:
+                return True
+        self._start_leg(transfer, at)
+        return False
+
+    def _replan(self, transfer, now, why):
+        total, route = ground_route(self.elevated, transfer.vertex,
+                                    transfer.destination, transfer.mode)
+        if route is None:
+            transfer.stopped = True
+            transfer.leg_end = None
+            for sid in transfer.soldier_ids:
+                self.soldiers[sid].state = STOPPED
+                self.soldiers[sid].position = transfer.vertex
+            self.log.add(now, "move", f"{transfer.id} stopped at {transfer.vertex}: "
+                         f"{why}, no alternative route")
+            return
+        transfer.route = route
+        path = " -> ".join(self._route_vertices(transfer.vertex, route))
+        self.log.add(now, "move", f"{transfer.id} rerouted ({why}): {path} "
+                     f"(est. {total:.1f}s)")
+
+    def retry_stopped(self, now):
+        """Connectivity changed: stopped transfers look for a route again."""
+        for transfer in self.transfers:
+            if not transfer.stopped:
+                continue
+            transfer.stopped = False
+            self._replan(transfer, now, "connectivity restored")
+            if not transfer.stopped:
+                for sid in transfer.soldier_ids:
+                    self.soldiers[sid].state = IN_TRANSIT
+                    self.soldiers[sid].position = None
+                self._start_leg(transfer, now)
+
+    def _land(self, transfer, at):
+        tower = self.towers.get(transfer.destination)
+        for sid in transfer.soldier_ids:
+            soldier = self.soldiers[sid]
+            soldier.position = transfer.destination
+            if tower is not None:
+                tower.arrive(sid, reserved=True)
+                soldier.state = IN_TOWER
+                soldier.next_attack_at = None  # combat picks the next update
+            else:
+                soldier.state = IDLE
+        self.transfers.remove(transfer)
+        where = "garrisoned in tower" if tower else "arrived at"
+        self.log.add(at, "move", f"{transfer.id}: {', '.join(transfer.soldier_ids)} "
+                     f"{where} {transfer.destination}")
