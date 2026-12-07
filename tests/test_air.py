@@ -103,5 +103,17 @@ class AirTransportTest(unittest.TestCase):
         self.assertTrue(all(len(t.occupants) <= 3 for t in towers.values()))
 
 
+class FleetTest(unittest.TestCase):
+    def test_fleet_from_scenario(self):
+        from corredor.logistics.air import build_fleet
+        from corredor.scenario.loader import load_scenario
+        from tests.test_loader import ADVANCED
+        scenario = load_scenario(ADVANCED)
+        fleet = build_fleet(scenario.helicopters, scenario.elevated.base_id)
+        self.assertEqual(sorted(fleet), ["HX-1", "HX-2"])
+        self.assertTrue(all(h.location == "BASE" and h.is_available
+                            for h in fleet.values()))
+
+
 if __name__ == "__main__":
     unittest.main()

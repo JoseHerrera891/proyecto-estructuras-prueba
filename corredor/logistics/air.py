@@ -16,10 +16,17 @@ Design decisions:
 """
 
 from corredor.domain.event_log import OpResult
+from corredor.domain.helicopter import Helicopter
 from corredor.domain.units import IDLE, IN_TOWER, IN_TRANSIT
 from corredor.logistics.ground import validate_group
 
 PICKUP, DELIVER, RETURN = "pickup", "deliver", "return"
+
+
+def build_fleet(specs, base_id):
+    """Helicopters from scenario specs, all parked at the base."""
+    return {s.id: Helicopter(s.id, s.speed, s.cost, s.max_uses, base_id)
+            for s in specs}
 
 
 class Flight:
