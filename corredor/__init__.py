@@ -1,0 +1,1 @@
+"""Corridor defense simulation package."""
