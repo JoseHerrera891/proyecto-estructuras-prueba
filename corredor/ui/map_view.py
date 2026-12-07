@@ -5,6 +5,7 @@ import math
 import pygame
 
 from corredor.domain.elevated import BASE, CANDIDATE, HELIPORT
+from corredor.domain.units import IN_TOWER, STOPPED
 from corredor.ui import theme
 from corredor.ui.viewport import Viewport
 
@@ -43,6 +44,8 @@ class MapView:
         surface.blit(self.overlay, self.rect.topleft)
         self._draw_maze(surface)
         self._draw_elevated(surface)
+        self._draw_positions(surface)
+        self._draw_units(surface)
         pygame.draw.rect(surface, theme.PANEL_BORDER, self.rect, 1)
 
     def _local(self, x, y):
@@ -116,6 +119,75 @@ class MapView:
                 pygame.draw.line(surface, color, pa, pb, 2)
             if self.show_mst and edge.id in tree_ids:
                 pygame.draw.line(surface, theme.MST, pa, pb, 1)
+
+    def _draw_positions(self, surface):
+        sim = self.sim
+        small = theme.font(11)
+        for pos in sim.elevated.positions():
+            p = self.screen(pos.x, pos.y)
+            outside = not sim.plan.tree.contains(pos.id)
+            if pos.kind == BASE:
+                pygame.draw.rect(surface, theme.BASE, (p[0] - 9, p[1] - 9, 18, 18))
+            elif pos.id in sim.towers:
+                tower = sim.towers[pos.id]
+                pygame.draw.polygon(surface, theme.TOWER, [(p[0], p[1] - 12),
+                                    (p[0] - 10, p[1] + 8), (p[0] + 10, p[1] + 8)])
+                for i in range(tower.capacity):
+                    if i < len(tower.occupants):
+                        kind = sim.soldiers[tower.occupants[i]].type.key
+                        color = theme.SOLDIER_COLORS[kind]
+                    elif i < len(tower.occupants) + tower.reserved:
+                        color = theme.WARN
+                    else:
+                        color = theme.PANEL_BORDER
+                    pygame.draw.rect(surface, color, (p[0] - 13 + i * 9, p[1] + 11, 7, 5))
+            elif pos.kind == CANDIDATE:
+                color = theme.PANEL_BORDER if outside else theme.CANDIDATE
+                pygame.draw.circle(surface, color, p, 7, 2)
+            elif pos.kind == HELIPORT:
+                pygame.draw.circle(surface, theme.HELIPORT, p, 9, 2)
+                surface.blit(small.render("H", True, theme.HELIPORT), (p[0] - 3, p[1] - 7))
+            else:
+                pygame.draw.circle(surface, theme.TRANSIT, p, 4)
+            if pos.id in self.selected:
+                pygame.draw.circle(surface, theme.ACCENT, p, 15, 2)
+            if self.show_labels:
+                surface.blit(small.render(pos.id, True, theme.TEXT_DIM), (p[0] + 10, p[1] - 6))
+
+    def _draw_units(self, surface):
+        sim = self.sim
+        cx, cy = self.screen(*sim.convoy.position(sim.maze))
+        for shot in sim.recent_shots:
+            tower = sim.elevated.position(shot.tower_id)
+            pygame.draw.line(surface, theme.SHOT, self.screen(tower.x, tower.y), (cx, cy), 1)
+        idle_offsets = {}
+        for soldier in sim.soldiers.values():
+            if soldier.state == IN_TOWER:
+                continue
+            x, y = self.screen(*sim.soldier_position(soldier))
+            if soldier.position is not None:  # stacked at a vertex
+                n = idle_offsets.get(soldier.position, 0)
+                idle_offsets[soldier.position] = n + 1
+                x, y = x - 12 + (n % 5) * 6, y + 14 + (n // 5) * 6
+            color = theme.SOLDIER_COLORS[soldier.type.key]
+            pygame.draw.circle(surface, color, (x, y), 3)
+            if soldier.state == STOPPED:
+                pygame.draw.circle(surface, theme.DANGER, (x, y), 5, 1)
+        for flight in sim.air.flights:
+            hx, hy = self.screen(*flight.position(sim.elevated, sim.time))
+            pygame.draw.polygon(surface, theme.HELICOPTER,
+                                [(hx, hy - 8), (hx - 7, hy + 6), (hx + 7, hy + 6)])
+            label = f"{flight.heli.id} x{len(flight.aboard)}"
+            surface.blit(theme.font(11).render(label, True, theme.HELICOPTER), (hx + 9, hy - 6))
+        alive = sim.convoy.alive()
+        if alive:
+            pygame.draw.circle(surface, theme.CONVOY, (cx, cy), 11)
+            text = theme.font(12, True).render(str(len(alive)), True, theme.BG)
+            surface.blit(text, text.get_rect(center=(cx, cy)))
+            total = sum(m.type.max_hp for m in sim.convoy.machines)
+            ratio = sum(m.hp for m in alive) / total
+            pygame.draw.rect(surface, theme.PANEL_BORDER, (cx - 16, cy - 20, 32, 4))
+            pygame.draw.rect(surface, theme.OK, (cx - 16, cy - 20, int(32 * ratio), 4))
 
     @staticmethod
     def _dashed(surface, color, a, b, dash=8):
