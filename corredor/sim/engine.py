@@ -19,6 +19,7 @@ from corredor.logistics.air import AirTransport, build_fleet
 from corredor.logistics.armory import Armory
 from corredor.logistics.bridges import BridgeMaintenance
 from corredor.logistics.ground import GroundTransport
+from corredor.logistics.routing import ground_route
 from corredor.sim.combat import CombatSystem
 
 PLANNING, RUNNING, FINISHED = "planning", "running", "finished"
@@ -144,3 +145,57 @@ class Simulation:
         self.convoy.start(decision)
         self.log.add(self.time, "convoy", f"at {node} ({len(defenders)} active "
                      f"defenders): {decision.reason}")
+
+    # ---- queries for the interface ----------------------------------------
+    def indicators(self):
+        alive = self.convoy.alive()
+        states = {}
+        for soldier in self.soldiers.values():
+            states[soldier.state] = states.get(soldier.state, 0) + 1
+        return {
+            "time": self.time,
+            "time_limit": self.params.time_limit,
+            "phase": self.phase,
+            "budget_available": self.budget.available,
+            "budget_reserved": self.budget.reserved,
+            "earned": self.budget.earned,
+            "machines_alive": len(alive),
+            "machines_total": len(self.convoy.machines),
+            "convoy_hp": sum(m.hp for m in alive),
+            "kills": len(self.combat.kills),
+            "damage_dealt": self.combat.total_damage,
+            "soldiers": len(self.soldiers),
+            "soldier_states": states,
+            "coverage": self.plan.selection.coverage_ratio,
+            "destroyed_bridges": [c.id for c in
+                                  (e.data for e in self.elevated.edges())
+                                  if c.destroyed],
+        }
+
+    def planned_route(self):
+        """Vertices of the convoy's current plan, from where it stands."""
+        decision = self.convoy.decision
+        if decision is None:
+            return []
+        start = self.convoy.origin if self.convoy.moving else self.convoy.node
+        if not self.convoy.moving:
+            return [start]
+        vertices = [start]
+        for edge in decision.route:
+            vertices.append(edge.other(vertices[-1]))
+        return vertices
+
+    def preview_ground_route(self, origin, destination, mode):
+        """Route query without changing any state."""
+        return ground_route(self.elevated, origin, destination, mode)
+
+    def soldier_position(self, soldier):
+        """(x, y) of a soldier for drawing, wherever it is."""
+        for transfer in self.ground.transfers:
+            if soldier.id in transfer.soldier_ids:
+                return transfer.position(self.elevated, self.time)
+        for flight in self.air.flights:
+            if soldier.id in flight.aboard:
+                return flight.position(self.elevated, self.time)
+        pos = self.elevated.position(soldier.position)
+        return (pos.x, pos.y)
