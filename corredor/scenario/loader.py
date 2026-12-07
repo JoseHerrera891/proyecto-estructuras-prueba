@@ -3,7 +3,7 @@
 import json
 
 from corredor.algorithms.traversal import is_connected_pair
-from corredor.domain.catalog import ENEMY_TYPES
+from corredor.domain.catalog import ENEMY_TYPES, TIME_LIMIT
 from corredor.domain.elevated import BASE, CANDIDATE, POSITION_KINDS, Connection, Position
 from corredor.domain.maze import Corridor, MazeNode
 from corredor.domain.networks import ElevatedNetwork, MazeNetwork
@@ -137,9 +137,11 @@ def parse_params(chk, raw):
     rules = {
         "budget": dict(non_negative=True), "k_max": dict(positive=True),
         "d0": dict(positive=True), "alpha": dict(non_negative=True),
-        "beta": dict(non_negative=True), "time_limit": dict(positive=True),
-        "tick": dict(positive=True),
+        "beta": dict(non_negative=True), "tick": dict(positive=True),
     }
+    # The 300 s resistance limit is a fixed rule of the statement, not a parameter.
+    if "time_limit" in raw and raw["time_limit"] != TIME_LIMIT:
+        chk.fail(f"params.time_limit: fixed at {TIME_LIMIT:.0f} s by the rules")
     for key, rule in rules.items():
         if key in raw:
             where = f"params.{key}"

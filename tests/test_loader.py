@@ -45,6 +45,12 @@ class LoaderTest(unittest.TestCase):
         data["elevated"]["connections"][5]["bridge"]["current"] = 4
         self.assert_invalid(data, "cannot exceed")
 
+    def test_time_limit_is_fixed(self):
+        self.assertEqual(load_scenario(BASIC).params.time_limit, 300)
+        data = basic_data()
+        data["params"]["time_limit"] = 120
+        self.assert_invalid(data, "fixed at 300")
+
     def test_second_base_rejected(self):
         data = basic_data()
         data["elevated"]["positions"][7]["kind"] = "base"

@@ -1,6 +1,6 @@
 {
   "name": "Basic corridor",
-  "params": {"budget": 1500, "k_max": 4, "d0": 20, "alpha": 0.05, "beta": 0.1, "time_limit": 300, "tick": 0.1},
+  "params": {"budget": 1500, "k_max": 4, "d0": 20, "alpha": 0.05, "beta": 0.1, "tick": 0.1},
   "elevated": {
     "positions": [
       {"id": "BA", "x": 50, "y": 58, "kind": "base"},

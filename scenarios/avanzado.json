@@ -1,6 +1,6 @@
 {
   "name": "Advanced corridor",
-  "params": {"budget": 2200, "k_max": 5, "d0": 25, "alpha": 0.08, "beta": 0.15, "time_limit": 300, "tick": 0.1},
+  "params": {"budget": 2200, "k_max": 5, "d0": 25, "alpha": 0.08, "beta": 0.15, "tick": 0.1},
   "elevated": {
     "positions": [
       {"id": "BASE", "x": 50, "y": 64, "kind": "base"},
