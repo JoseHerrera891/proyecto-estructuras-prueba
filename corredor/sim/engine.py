@@ -62,18 +62,22 @@ class Simulation:
 
     # ---- user orders ---------------------------------------------------------
     def _closed(self):
-        return OpResult.fail("the battle is over") if self.phase == FINISHED else None
+        return self.phase == FINISHED
 
     def recruit(self, type_key):
-        return self._closed() or self.armory.recruit(type_key, self.time)
+        if self._closed():
+            return OpResult.fail("the battle is over")
+        return self.armory.recruit(type_key, self.time)
 
     def move(self, soldier_ids, destination, mode):
-        return self._closed() or self.ground.request(soldier_ids, destination,
-                                                     mode, self.time)
+        if self._closed():
+            return OpResult.fail("the battle is over")
+        return self.ground.request(soldier_ids, destination, mode, self.time)
 
     def fly(self, heli_id, soldier_ids, destination):
-        return self._closed() or self.air.request(heli_id, soldier_ids,
-                                                  destination, self.time)
+        if self._closed():
+            return OpResult.fail("the battle is over")
+        return self.air.request(heli_id, soldier_ids, destination, self.time)
 
     def start(self):
         """Begin the battle; towers stay fixed from now on."""
