@@ -37,6 +37,14 @@ class LoaderTest(unittest.TestCase):
         self.assertEqual((bridge.max_resistance, bridge.rebuild_crew), (3, 2))
         self.assertFalse(scenario.elevated.connection("e5").allows("moto"))
 
+    def test_bridge_current_resistance(self):
+        data = basic_data()
+        data["elevated"]["connections"][5]["bridge"]["current"] = 1
+        bridge = parse_scenario(data).elevated.connection("e6")
+        self.assertEqual((bridge.resistance, bridge.max_resistance), (1, 3))
+        data["elevated"]["connections"][5]["bridge"]["current"] = 4
+        self.assert_invalid(data, "cannot exceed")
+
     def test_second_base_rejected(self):
         data = basic_data()
         data["elevated"]["positions"][7]["kind"] = "base"
