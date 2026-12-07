@@ -10,10 +10,11 @@ import pygame
 
 from corredor.scenario.loader import load_scenario
 from corredor.scenario.validation import ScenarioError
-from corredor.sim.engine import RUNNING, Simulation
+from corredor.sim.engine import FINISHED, RUNNING, Simulation
 from corredor.ui import theme
 from corredor.ui.file_dialog import ask_scenario_path
 from corredor.ui.map_view import MapView
+from corredor.ui.side_panel import SidePanel
 
 WIDTH, HEIGHT = 1400, 820
 MAP_RECT = (0, 0, 940, HEIGHT)
@@ -28,6 +29,8 @@ class App:
         self.clock = pygame.time.Clock()
         self.sim = None
         self.map = None
+        self.panel = None
+        self.message = ("", True)
         self.errors = []
         self.paused = False
         self.speed_index = 1
@@ -47,6 +50,7 @@ class App:
             scenario = load_scenario(path)
         except ScenarioError as exc:
             self.errors = [f"{os.path.basename(path)} is not valid:"] + exc.errors
+            self.message = (f"{self.errors[0]} {exc.errors[0]}", False)
             return
         self.errors = []
         self.on_loaded(Simulation(scenario))
@@ -54,7 +58,15 @@ class App:
     def on_loaded(self, sim):
         self.sim = sim
         self.map = MapView(sim, MAP_RECT)
+        self.panel = SidePanel(self, (MAP_RECT[2], 0, WIDTH - MAP_RECT[2], HEIGHT))
         self.paused = False
+        self.message = (f"Loaded '{sim.scenario.name}': review the plan, buy, start", True)
+
+    def report(self, result):
+        """Show the outcome of an order; rejections are logged with the reason."""
+        self.message = (result.message, result.ok)
+        if not result.ok:
+            self.sim.log.add(self.sim.time, "rejected", result.message)
 
     # ---- loop -------------------------------------------------------------
     def run(self):
@@ -73,6 +85,19 @@ class App:
             self.running = False
         elif event.type == pygame.KEYDOWN:
             self.on_key(event.key)
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and self.sim:
+            self.on_click(event.pos)
+        elif event.type == pygame.MOUSEWHEEL and self.panel:
+            self.panel.wheel(event.y)
+
+    def on_click(self, pos):
+        if self.map.viewport.contains(*pos):
+            pid = self.map.position_at(*pos)
+            if pid is not None:
+                self.panel.orders.set_destination(pid)
+                self.map.selected = {pid}
+        else:
+            self.panel.click(pos)
 
     def on_key(self, key):
         if key == pygame.K_l:
@@ -83,7 +108,7 @@ class App:
             if self.sim.phase == RUNNING:
                 self.paused = not self.paused
             else:
-                self.sim.start()
+                self.report(self.sim.start())
         elif key in (pygame.K_PLUS, pygame.K_KP_PLUS, pygame.K_EQUALS):
             self.speed_index = min(self.speed_index + 1, len(SPEEDS) - 1)
         elif key in (pygame.K_MINUS, pygame.K_KP_MINUS):
@@ -105,7 +130,10 @@ class App:
             self.draw_welcome()
         else:
             self.map.draw(self.screen)
+            self.panel.draw(self.screen, pygame.mouse.get_pos())
             self.draw_status()
+            if self.sim.phase == FINISHED:
+                self.draw_result()
 
     def draw_welcome(self):
         big, small = theme.font(26, True), theme.font(16)
@@ -116,6 +144,31 @@ class App:
         for i, line in enumerate(self.errors[:30]):
             color = theme.DANGER if i == 0 else theme.TEXT_DIM
             self.screen.blit(theme.font(14).render(line, True, color), (60, 160 + i * 20))
+
+    def draw_result(self):
+        outcome, reason = self.sim.outcome
+        info = self.sim.indicators()
+        box = pygame.Rect(0, 0, 560, 210)
+        box.center = (MAP_RECT[2] // 2, HEIGHT // 2)
+        shade = pygame.Surface(box.size, pygame.SRCALPHA)
+        shade.fill((10, 12, 16, 225))
+        self.screen.blit(shade, box.topleft)
+        color = theme.DANGER if outcome.startswith("Defeat") else theme.OK
+        pygame.draw.rect(self.screen, color, box, 2, border_radius=6)
+        lines = [
+            (outcome, 26, color),
+            (reason, 15, theme.TEXT),
+            (f"Time {info['time']:.1f}s   kills {info['kills']}/{info['machines_total']}"
+             f"   damage {info['damage_dealt']}", 14, theme.TEXT_DIM),
+            (f"Budget left {info['budget_available']}   earned {info['earned']}", 14,
+             theme.TEXT_DIM),
+            ("Press L to load another scenario", 13, theme.ACCENT),
+        ]
+        y = box.y + 22
+        for value, size, line_color in lines:
+            rendered = theme.font(size, size > 20).render(value, True, line_color)
+            self.screen.blit(rendered, rendered.get_rect(midtop=(box.centerx, y)))
+            y += rendered.get_height() + 12
 
     def draw_status(self):
         sim = self.sim
