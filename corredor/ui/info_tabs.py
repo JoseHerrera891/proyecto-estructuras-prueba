@@ -14,6 +14,9 @@ def draw_plan(surface, rect, sim):
     tree, sel = sim.plan.tree, sim.plan.selection
     outside = [v for v in sim.elevated.vertex_ids() if not tree.contains(v)]
     lines = [
+        ("Initial cheapest maze route (Dijkstra on t(e) = l/v)", theme.ROUTE),
+        f"{' -> '.join(sim.plan.initial_vertices)}  cost {sim.plan.initial_cost:.1f}s",
+        "",
         ("Minimum spanning tree (Kruskal, weight = foot time)", theme.MST),
         f"{len(tree.vertices)} positions, {len(tree.edges)} edges, "
         f"total {tree.total_weight:.1f}s. Tie-break: (time, ids, edge id).",
