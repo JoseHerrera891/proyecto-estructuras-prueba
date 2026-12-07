@@ -9,6 +9,8 @@ rate. Each tick, in this order:
   5. if the convoy stands on an intersection, it picks the next corridor.
 """
 
+from corredor.algorithms.convoy_navigation import decide_route
+from corredor.algorithms.danger import danger_table, defenders_from_towers
 from corredor.algorithms.planning import build_defense_plan
 from corredor.domain.budget import Budget
 from corredor.domain.convoy import Convoy, build_machines
@@ -81,3 +83,64 @@ class Simulation:
                      f"machines enters at {self.maze.entrance}; towers locked")
         self._decide()
         return OpResult(True, "battle started")
+
+    # ---- clock -----------------------------------------------------------
+    def advance(self, seconds):
+        """Feed real or fast-forward time; runs as many whole ticks as fit."""
+        if self.phase != RUNNING:
+            return
+        self._pending += seconds
+        tick = self.params.tick
+        while self._pending + 1e-9 >= tick and self.phase == RUNNING:
+            self._pending -= tick
+            self.step()
+
+    def step(self):
+        """Run exactly one tick of the logical clock."""
+        if self.phase != RUNNING:
+            return
+        self.ticks += 1
+        self.time = round(self.ticks * self.params.tick, 6)
+        now = self.time
+        self.convoy.advance(self.params.tick)
+        self.ground.update(now)
+        self.air.update(now)
+        position = self.convoy.position(self.maze)
+        shots = self.combat.resolve(now, self.convoy, position)
+        self.recent_shots = [s for s in self.recent_shots if now - s.time < 0.5] + shots
+        if self._check_end(now):
+            return
+        if not self.convoy.moving:
+            self._decide()
+
+    def _check_end(self, now):
+        # Ties at the same instant: attacks already ran, then exit, then time.
+        if self.convoy.destroyed:
+            return self._finish(VICTORY_ELIMINATION, "every machine was destroyed")
+        if not self.convoy.moving and self.convoy.node == self.maze.exit:
+            alive = len(self.convoy.alive())
+            return self._finish(DEFEAT, f"{alive} machine(s) reached the exit")
+        if now + 1e-9 >= self.params.time_limit:
+            return self._finish(VICTORY_RESISTANCE,
+                                f"{self.params.time_limit:.0f}s without enemy arrival")
+        return False
+
+    def _finish(self, outcome, reason):
+        self.phase = FINISHED
+        self.outcome = (outcome, reason)
+        self.log.add(self.time, "end", f"{outcome}: {reason}")
+        return True
+
+    # ---- convoy decisions -------------------------------------------------
+    def _decide(self):
+        defenders = defenders_from_towers(self.elevated, self.towers, self.soldiers,
+                                          self.params.beta)
+        self.weights = danger_table(self.maze, defenders, self.params.alpha)
+        node = self.convoy.node
+        decision = decide_route(self.maze, node, self.convoy.previous,
+                                {k: v.weight for k, v in self.weights.items()})
+        if decision is None:
+            return
+        self.convoy.start(decision)
+        self.log.add(self.time, "convoy", f"at {node} ({len(defenders)} active "
+                     f"defenders): {decision.reason}")
