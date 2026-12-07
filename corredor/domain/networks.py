@@ -50,6 +50,13 @@ class ElevatedNetwork(Graph):
         return [(n, e) for n, e in self.neighbors(pos_id, only_enabled=True)
                 if e.data.allows(mode)]
 
+    def wear_bridge(self, conn_id):
+        """Register a motorbike crossing; disables the edge if it collapses."""
+        collapsed = self.connection(conn_id).wear()
+        if collapsed:
+            self.set_enabled(conn_id, False)
+        return collapsed
+
     def destroy_bridge(self, conn_id):
         """Bridge stops taking part in searches but keeps its data."""
         self.connection(conn_id).destroyed = True
