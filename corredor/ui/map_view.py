@@ -81,6 +81,8 @@ class MapView:
                 color = theme.lerp_color(color, theme.DANGER, 0.3 + 0.7 * ratio)
             pygame.draw.line(surface, color, self.screen(a.x, a.y), self.screen(b.x, b.y), 6)
         route = sim.planned_route()
+        if sim.convoy.decision is None:  # before the battle: cheapest route by t(e)
+            route = sim.plan.initial_vertices
         for u, v in zip(route, route[1:]):
             a, b = maze.node(u), maze.node(v)
             pygame.draw.line(surface, theme.ROUTE, self.screen(a.x, a.y),

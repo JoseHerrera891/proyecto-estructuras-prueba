@@ -11,8 +11,13 @@ from tests.test_loader import BASIC
 def simulation(**params):
     with open(BASIC, encoding="utf-8") as fh:
         data = json.load(fh)
+    # time_limit is a fixed rule; tests shorten it only to run faster.
+    limit = params.pop("time_limit", None)
     data["params"].update(params)
-    return Simulation(parse_scenario(data))
+    sim = Simulation(parse_scenario(data))
+    if limit is not None:
+        sim.params.time_limit = limit
+    return sim
 
 
 def garrison(sim, tower_id, kind):

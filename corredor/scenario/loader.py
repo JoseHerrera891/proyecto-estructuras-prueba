@@ -3,7 +3,7 @@
 import json
 
 from corredor.algorithms.traversal import is_connected_pair
-from corredor.domain.catalog import ENEMY_TYPES
+from corredor.domain.catalog import ENEMY_TYPES, TIME_LIMIT
 from corredor.domain.elevated import BASE, CANDIDATE, POSITION_KINDS, Connection, Position
 from corredor.domain.maze import Corridor, MazeNode
 from corredor.domain.networks import ElevatedNetwork, MazeNetwork
@@ -50,10 +50,14 @@ def _parse_connection(chk, raw, i, seen, net):
     if raw.get("foot_time") is None and raw.get("moto_time") is None:
         chk.fail(f"{where}: allows no transport mode")
     bridge = raw.get("bridge")
-    resistance, rebuild, crew = 0, 0.0, 0
+    resistance, current, rebuild, crew = 0, 0, 0.0, 0
     if bridge is not None:
         resistance = chk.integer(chk.field(bridge, "resistance", f"{where}.bridge"),
                                  f"{where}.bridge.resistance", positive=True)
+        current = chk.integer(chk.field(bridge, "current", f"{where}.bridge", resistance),
+                              f"{where}.bridge.current", positive=True)
+        if None not in (resistance, current) and current > resistance:
+            chk.fail(f"{where}.bridge.current: cannot exceed the maximum resistance")
         rebuild = chk.number(chk.field(bridge, "rebuild_time", f"{where}.bridge"),
                              f"{where}.bridge.rebuild_time", positive=True)
         crew = chk.integer(chk.field(bridge, "crew", f"{where}.bridge", 1),
@@ -63,6 +67,7 @@ def _parse_connection(chk, raw, i, seen, net):
     conn = Connection(conn_id, times["foot_time"], times["moto_time"],
                       is_bridge=bridge is not None, max_resistance=resistance,
                       rebuild_time=rebuild, rebuild_crew=crew)
+    conn.resistance = current
     return u, v, conn
 
 
@@ -132,9 +137,11 @@ def parse_params(chk, raw):
     rules = {
         "budget": dict(non_negative=True), "k_max": dict(positive=True),
         "d0": dict(positive=True), "alpha": dict(non_negative=True),
-        "beta": dict(non_negative=True), "time_limit": dict(positive=True),
-        "tick": dict(positive=True),
+        "beta": dict(non_negative=True), "tick": dict(positive=True),
     }
+    # The 300 s resistance limit is a fixed rule of the statement, not a parameter.
+    if "time_limit" in raw and raw["time_limit"] != TIME_LIMIT:
+        chk.fail(f"params.time_limit: fixed at {TIME_LIMIT:.0f} s by the rules")
     for key, rule in rules.items():
         if key in raw:
             where = f"params.{key}"

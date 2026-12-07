@@ -14,6 +14,14 @@ class PlanningTest(unittest.TestCase):
             self.assertEqual(tower.height, scenario.elevated.position(pid).height)
             self.assertEqual(tower.free_slots, 3)
 
+    def test_initial_cheapest_route(self):
+        plan = build_defense_plan(load_scenario(BASIC))
+        self.assertEqual(plan.initial_vertices[0], "E")
+        self.assertEqual(plan.initial_vertices[-1], "S")
+        self.assertAlmostEqual(plan.initial_cost,
+                               sum(e.data.travel_time for e in plan.initial_edges))
+        self.assertIn("Initial cheapest maze route", plan.summary_lines()[0])
+
     def test_summary_mentions_every_tower(self):
         plan = build_defense_plan(load_scenario(BASIC))
         text = "\n".join(plan.summary_lines())
