@@ -124,3 +124,82 @@ def parse_maze(chk, raw):
           and not is_connected_pair(maze, maze.entrance, maze.exit)):
         chk.fail("maze: no path joins the entrance and the exit")
     return maze
+
+
+def parse_params(chk, raw):
+    raw = raw or {}
+    values = {}
+    rules = {
+        "budget": dict(non_negative=True), "k_max": dict(positive=True),
+        "d0": dict(positive=True), "alpha": dict(non_negative=True),
+        "beta": dict(non_negative=True), "time_limit": dict(positive=True),
+        "tick": dict(positive=True),
+    }
+    for key, rule in rules.items():
+        if key in raw:
+            where = f"params.{key}"
+            if key in ("budget", "k_max"):
+                values[key] = chk.integer(raw[key], where, **rule)
+            else:
+                values[key] = chk.number(raw[key], where, **rule)
+    return Params(**{k: v for k, v in values.items() if v is not None})
+
+
+def parse_convoy(chk, raw):
+    convoy = {}
+    if not isinstance(raw, dict):
+        chk.fail("convoy: expected an object with counts per enemy type")
+        return convoy
+    for key, count in raw.items():
+        if key not in ENEMY_TYPES:
+            chk.fail(f"convoy.{key}: unknown enemy type")
+            continue
+        value = chk.integer(count, f"convoy.{key}", non_negative=True)
+        if value:
+            convoy[key] = value
+    if not convoy:
+        chk.fail("convoy: at least one machine is required")
+    return convoy
+
+
+def parse_helicopters(chk, raw):
+    specs, seen = [], set()
+    for i, item in enumerate(raw or []):
+        where = f"helicopters[{i}]"
+        heli_id = chk.identifier(chk.field(item, "id", where), where, seen)
+        speed = chk.number(chk.field(item, "speed", where), f"{where}.speed",
+                           positive=True)
+        cost = chk.integer(chk.field(item, "cost", where), f"{where}.cost",
+                           non_negative=True)
+        uses = chk.integer(chk.field(item, "max_uses", where),
+                           f"{where}.max_uses", positive=True)
+        if None not in (heli_id, speed, cost, uses):
+            specs.append(HelicopterSpec(heli_id, speed, cost, uses))
+    return specs
+
+
+def parse_scenario(data, source=None):
+    """Validate a decoded JSON document and build the Scenario."""
+    chk = Checker()
+    if not isinstance(data, dict):
+        raise ScenarioError(["root: expected a JSON object"])
+    elevated = parse_elevated(chk, chk.field(data, "elevated", "root") or {})
+    maze = parse_maze(chk, chk.field(data, "maze", "root") or {})
+    params = parse_params(chk, data.get("params"))
+    convoy = parse_convoy(chk, chk.field(data, "convoy", "root"))
+    helicopters = parse_helicopters(chk, data.get("helicopters"))
+    chk.raise_if_errors()
+    name = data.get("name") or (source or "scenario")
+    return Scenario(name, elevated, maze, params, convoy, helicopters, source)
+
+
+def load_scenario(path):
+    """Read and validate a scenario file chosen by the user."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            data = json.load(handle)
+    except OSError as exc:
+        raise ScenarioError([f"cannot read file: {exc}"]) from exc
+    except json.JSONDecodeError as exc:
+        raise ScenarioError([f"invalid JSON: {exc}"]) from exc
+    return parse_scenario(data, source=path)
