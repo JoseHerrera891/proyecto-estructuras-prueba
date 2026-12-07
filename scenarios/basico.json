@@ -1,0 +1,61 @@
+{
+  "name": "Basic corridor",
+  "params": {"budget": 1500, "k_max": 4, "d0": 20, "alpha": 0.05, "beta": 0.1, "time_limit": 300, "tick": 0.1},
+  "elevated": {
+    "positions": [
+      {"id": "BA", "x": 50, "y": 58, "kind": "base"},
+      {"id": "P1", "x": 25, "y": 30, "kind": "candidate", "height": 2, "watch_radius": 15},
+      {"id": "P2", "x": 50, "y": 22, "kind": "candidate", "height": 3, "watch_radius": 12},
+      {"id": "P3", "x": 75, "y": 30, "kind": "candidate", "height": 2, "watch_radius": 15},
+      {"id": "P4", "x": 50, "y": 38, "kind": "candidate", "height": 1, "watch_radius": 12},
+      {"id": "P5", "x": 15, "y": 10, "kind": "candidate", "height": 1, "watch_radius": 12},
+      {"id": "X1", "x": 90, "y": 8, "kind": "candidate", "height": 4, "watch_radius": 20},
+      {"id": "T1", "x": 35, "y": 50, "kind": "transit"},
+      {"id": "T2", "x": 65, "y": 50, "kind": "transit"},
+      {"id": "H1", "x": 88, "y": 52, "kind": "heliport"}
+    ],
+    "connections": [
+      {"id": "e1", "from": "BA", "to": "T1", "foot_time": 12, "moto_time": 5},
+      {"id": "e2", "from": "BA", "to": "T2", "foot_time": 12, "moto_time": 5},
+      {"id": "e3", "from": "T1", "to": "P1", "foot_time": 15, "moto_time": 6},
+      {"id": "e4", "from": "T1", "to": "P4", "foot_time": 10, "moto_time": 4},
+      {"id": "e5", "from": "BA", "to": "P4", "foot_time": 18},
+      {"id": "e6", "from": "P4", "to": "P2", "foot_time": 14, "moto_time": 5,
+       "bridge": {"resistance": 3, "rebuild_time": 40, "crew": 2}},
+      {"id": "e7", "from": "T2", "to": "P3", "foot_time": 15, "moto_time": 6},
+      {"id": "e8", "from": "T2", "to": "H1", "foot_time": 20, "moto_time": 8},
+      {"id": "e9", "from": "P2", "to": "P3", "foot_time": 20, "moto_time": 8,
+       "bridge": {"resistance": 2, "rebuild_time": 30, "crew": 2}},
+      {"id": "e10", "from": "P1", "to": "P5", "foot_time": 16, "moto_time": 6,
+       "bridge": {"resistance": 2, "rebuild_time": 35, "crew": 1}}
+    ]
+  },
+  "maze": {
+    "entrance": "E",
+    "exit": "S",
+    "nodes": [
+      {"id": "E", "x": 5, "y": 30}, {"id": "A", "x": 25, "y": 15},
+      {"id": "B", "x": 25, "y": 45}, {"id": "C", "x": 50, "y": 15},
+      {"id": "D", "x": 50, "y": 45}, {"id": "F", "x": 50, "y": 30},
+      {"id": "G", "x": 75, "y": 15}, {"id": "H", "x": 75, "y": 45},
+      {"id": "S", "x": 95, "y": 30}
+    ],
+    "corridors": [
+      {"id": "c1", "from": "E", "to": "A", "length": 25, "speed": 1.2},
+      {"id": "c2", "from": "E", "to": "B", "length": 25, "speed": 1.0},
+      {"id": "c3", "from": "A", "to": "C", "length": 25, "speed": 1.0},
+      {"id": "c4", "from": "B", "to": "D", "length": 25, "speed": 1.2},
+      {"id": "c5", "from": "C", "to": "F", "length": 15, "speed": 0.8},
+      {"id": "c6", "from": "D", "to": "F", "length": 15, "speed": 0.8},
+      {"id": "c7", "from": "C", "to": "G", "length": 25, "speed": 1.0},
+      {"id": "c8", "from": "D", "to": "H", "length": 25, "speed": 1.0},
+      {"id": "c9", "from": "F", "to": "S", "length": 45, "speed": 1.5},
+      {"id": "c10", "from": "G", "to": "S", "length": 25, "speed": 1.0},
+      {"id": "c11", "from": "H", "to": "S", "length": 25, "speed": 1.0}
+    ]
+  },
+  "convoy": {"tank": 1, "truck": 2, "robot": 3},
+  "helicopters": [
+    {"id": "HX-1", "speed": 10, "cost": 150, "max_uses": 2}
+  ]
+}
