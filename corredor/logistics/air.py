@@ -108,3 +108,91 @@ class AirTransport:
         flight.leg_start = now
         flight.leg_end = now + flight.heli.flight_time(distance)
         flight.heli.location = None
+
+    # ---- clock driven progress -------------------------------------------
+    def update(self, now):
+        for flight in list(self.flights):
+            while flight in self.flights and flight.leg_end <= now + 1e-9:
+                self._arrive(flight)
+
+    def _arrive(self, flight):
+        at, here = flight.leg_end, flight.target
+        flight.heli.location = here
+        if flight.phase == PICKUP:
+            flight.aboard, flight.waiting = flight.waiting, []
+            self.log.add(at, "flight", f"{flight.id} picked up "
+                         f"{', '.join(flight.aboard)} at {here}")
+            self._head_to(flight, flight.destination, at)
+        elif flight.phase == DELIVER:
+            self._unload(flight, here, at)
+            self._next_after_delivery(flight, at)
+        else:
+            self._finish(flight, at)
+
+    def _head_to(self, flight, target, now):
+        """Fly towards target, reserving the slots it can fill there."""
+        tower = self.towers.get(target)
+        flight.reserved_at_target = 0
+        if tower is not None:
+            count = min(tower.free_slots, len(flight.aboard))
+            if count > 0:
+                tower.reserve(count)
+                flight.reserved_at_target = count
+        self._fly(flight, DELIVER, target, now)
+
+    def _unload(self, flight, here, at):
+        flight.visited.add(here)
+        tower = self.towers.get(here)
+        if tower is None:
+            dropped, flight.aboard = flight.aboard, []
+            for sid in dropped:
+                self.soldiers[sid].state = IDLE
+                self.soldiers[sid].position = here
+        else:
+            count = flight.reserved_at_target
+            dropped, flight.aboard = flight.aboard[:count], flight.aboard[count:]
+            for sid in dropped:
+                tower.arrive(sid, reserved=True)
+                self.soldiers[sid].state = IN_TOWER
+                self.soldiers[sid].position = here
+                self.soldiers[sid].next_attack_at = None
+        flight.reserved_at_target = 0
+        flight.stops.append((here, dropped))
+        extra = f", {len(flight.aboard)} surplus aboard" if flight.aboard else ""
+        self.log.add(at, "flight", f"{flight.id} unloaded "
+                     f"{', '.join(dropped) or 'nobody'} at {here}{extra}")
+
+    def _next_after_delivery(self, flight, now):
+        if flight.aboard:
+            nxt = self._nearest_free_tower(flight, flight.heli.location)
+            if nxt is not None:
+                self.log.add(now, "flight", f"{flight.id} carries surplus to "
+                             f"nearest tower with room: {nxt}")
+                self._head_to(flight, nxt, now)
+                return
+            self.log.add(now, "flight", f"{flight.id}: no tower has room, "
+                         f"returning surplus to base")
+        self._fly(flight, RETURN, flight.heli.home, now)
+
+    def _nearest_free_tower(self, flight, here):
+        options = []
+        for tid, tower in self.towers.items():
+            if tid in flight.visited or tower.free_slots <= 0:
+                continue
+            options.append((self.elevated.distance(here, tid), tid))
+        options.sort()
+        return options[0][1] if options else None
+
+    def _finish(self, flight, at):
+        heli = flight.heli
+        for sid in flight.aboard:
+            self.soldiers[sid].state = IDLE
+            self.soldiers[sid].position = heli.home
+        if flight.aboard:
+            flight.stops.append((heli.home, flight.aboard))
+        flight.aboard = []
+        heli.busy = False
+        self.budget.commit(heli.cost)
+        self.flights.remove(flight)
+        self.log.add(at, "flight", f"{flight.id} ended: {heli.id} back at "
+                     f"{heli.home}, {heli.uses_left} uses left")
