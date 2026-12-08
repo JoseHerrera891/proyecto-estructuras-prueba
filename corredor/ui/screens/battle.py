@@ -10,6 +10,7 @@ from corredor.sim.engine import FINISHED, RUNNING
 from corredor.ui import theme
 from corredor.ui.guide import OK, WARN, next_hint
 from corredor.ui.layout import GUIDE_HEIGHT, HEIGHT, MAP_RECT, MAP_WIDTH, PANEL_RECT
+from corredor.ui.map_popup import MapPopup
 from corredor.ui.map_view import MapView
 from corredor.ui.screens.base import Screen
 from corredor.ui.side_panel import SidePanel
@@ -23,6 +24,7 @@ class BattleScreen(Screen):
         super().__init__(app)
         self.map = MapView(app.sim, MAP_RECT)
         self.panel = SidePanel(app, PANEL_RECT)
+        self.popup = MapPopup(app, self.panel.orders, MAP_RECT)
         self.paused = False
         self.speed_index = 1
         self.result_shown = False
@@ -39,19 +41,23 @@ class BattleScreen(Screen):
             super().handle(event)
 
     def click(self, pos):
-        if self.map.toggle_legend(pos):
+        if self.map.toggle_legend(pos) or self.popup.click(pos):
             return
         if self.map.viewport.contains(*pos):
             pid = self.map.position_at(*pos)
             if pid is not None:
-                self.panel.orders.set_destination(pid)
+                self.popup.open(pid, pos)
                 self.map.selected = {pid}
+            else:
+                self.popup.close()
         else:
             self.panel.click(pos)
 
     def key(self, key):
         sim = self.sim
-        if key == pygame.K_RETURN and sim.phase == FINISHED:
+        if key == pygame.K_ESCAPE:
+            self.popup.close()
+        elif key == pygame.K_RETURN and sim.phase == FINISHED:
             self.app.show_result()
         elif key == pygame.K_SPACE:
             if sim.phase == RUNNING:
@@ -83,8 +89,10 @@ class BattleScreen(Screen):
         surface.fill(theme.BG)
         self.map.draw(surface)
         self.draw_guide(surface)
-        self.panel.draw(surface, pygame.mouse.get_pos())
+        mouse = pygame.mouse.get_pos()
+        self.panel.draw(surface, mouse)
         self.draw_status(surface)
+        self.popup.draw(surface, mouse)
 
     def draw_guide(self, surface):
         """Bar above the map: the five preparation steps and what to do now."""
