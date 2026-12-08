@@ -36,21 +36,28 @@ class HardScenarioTest(unittest.TestCase):
         sim = play([])
         self.assertEqual(sim.outcome[0], DEFEAT)
 
-    def test_spread_snipers_lose(self):
-        sim = play([(["sniper", "sniper"], "MB", "moto"), (["sniper"], "XL", "moto")])
-        self.assertEqual(sim.outcome[0], DEFEAT)
+    def test_uses_the_statement_unit_tables(self):
+        scenario = load_scenario(HARD)
+        self.assertEqual(scenario.enemy_types["tank"].max_hp, 200)
+        self.assertEqual(scenario.soldier_types["gunner"].cost, 500)
 
-    def test_three_snipers_at_exit_fall_short(self):
-        sim = play([(["sniper", "sniper"], "XL", "moto"), (["sniper"], "XL", "moto")])
+    def test_gunner_at_central_tower_loses(self):
+        # MB is the first tower proposed, but the convoy routes around it.
+        sim = play([(["gunner"], "MB", "moto")])
+        self.assertEqual(sim.outcome[0], DEFEAT)
+        self.assertEqual(len(sim.combat.kills), 0)
+
+    def test_two_snipers_at_exit_fall_short(self):
+        sim = play([(["sniper", "sniper"], "XL", "moto")])
         self.assertEqual(sim.outcome[0], DEFEAT)
         self.assertGreater(len(sim.combat.kills), 0)
 
-    def test_gunner_and_sniper_at_exit_win(self):
-        sim = play([(["gunner", "sniper"], "XL", "moto")])
+    def test_gunner_at_exit_wins(self):
+        sim = play([(["gunner"], "XL", "moto")])
         self.assertEqual(sim.outcome[0], VICTORY_ELIMINATION)
 
     def test_fragile_bridge_collapses_after_one_moto(self):
-        sim = play([(["gunner", "sniper"], "XL", "moto")])
+        sim = play([(["gunner"], "XL", "moto")])
         self.assertTrue(sim.elevated.connection("e6").destroyed)
 
 
