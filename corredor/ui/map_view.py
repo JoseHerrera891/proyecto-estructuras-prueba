@@ -7,6 +7,7 @@ import pygame
 from corredor.domain.elevated import BASE, CANDIDATE, HELIPORT
 from corredor.domain.units import IN_TOWER, STOPPED
 from corredor.ui import theme
+from corredor.ui.info_cards import distance_to_segment
 from corredor.ui.viewport import Viewport
 
 
@@ -39,6 +40,25 @@ class MapView:
                 best, best_d = pos.id, d
         return best
 
+    def item_at(self, sx, sy):
+        """What else lies under a click: ("convoy", None), ("connection", id),
+        ("corridor", id) or None. The convoy wins, then G_E edges."""
+        sim, p = self.sim, (sx, sy)
+        convoy = self.screen(*sim.convoy.position(sim.maze))
+        if math.hypot(convoy[0] - sx, convoy[1] - sy) <= 14:
+            return ("convoy", None)
+        for kind, net, tolerance in (("connection", sim.elevated, 6),
+                                     ("corridor", sim.maze, 7)):
+            best, best_d = None, tolerance
+            for edge in net.edges():
+                a, b = net.vertex(edge.u), net.vertex(edge.v)
+                d = distance_to_segment(p, self.screen(a.x, a.y), self.screen(b.x, b.y))
+                if d <= best_d:
+                    best, best_d = edge.id, d
+            if best is not None:
+                return (kind, best)
+        return None
+
     # ---- drawing ----------------------------------------------------------
     def draw(self, surface):
         surface.fill(theme.BG, self.rect)
@@ -67,6 +87,7 @@ class MapView:
         ("ring", theme.HELIPORT, "Heliport"),
         ("dot", theme.SOLDIER, "Soldier outside a tower"),
         ("dot", theme.CONVOY, "Convoy (number = machines alive)"),
+        ("ring", theme.ACCENT, "Click anything on the map for details"),
     )
 
     def toggle_legend(self, pos):
