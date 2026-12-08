@@ -87,6 +87,7 @@ class MapView:
         ("ring", theme.HELIPORT, "Heliport"),
         ("dot", theme.SOLDIER, "Soldier outside a tower"),
         ("dot", theme.CONVOY, "Convoy (number = machines alive)"),
+        ("ring", theme.ACCENT, "Click anything on the map for details"),
     )
 
     def toggle_legend(self, pos):
