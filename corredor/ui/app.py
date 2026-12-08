@@ -13,11 +13,14 @@ from corredor.scenario.validation import ScenarioError
 from corredor.sim.engine import FINISHED, RUNNING, Simulation
 from corredor.ui import theme
 from corredor.ui.file_dialog import ask_scenario_path
+from corredor.ui.guide import OK, WARN, next_hint
 from corredor.ui.map_view import MapView
 from corredor.ui.side_panel import SidePanel
 
 WIDTH, HEIGHT = 1400, 820
-MAP_RECT = (0, 0, 940, HEIGHT)
+GUIDE_HEIGHT = 44
+MAP_RECT = (0, GUIDE_HEIGHT, 940, HEIGHT - GUIDE_HEIGHT)
+STEPS = ("Buy", "Select", "Destination", "Transport", "Start")
 SPEEDS = (0.5, 1, 2, 4, 8)
 
 
@@ -130,6 +133,7 @@ class App:
             self.draw_welcome()
         else:
             self.map.draw(self.screen)
+            self.draw_guide()
             self.panel.draw(self.screen, pygame.mouse.get_pos())
             self.draw_status()
             if self.sim.phase == FINISHED:
@@ -145,11 +149,31 @@ class App:
             color = theme.DANGER if i == 0 else theme.TEXT_DIM
             self.screen.blit(theme.font(14).render(line, True, color), (60, 160 + i * 20))
 
+    def draw_guide(self):
+        """Bar above the map: the five preparation steps and what to do now."""
+        orders = self.panel.orders
+        hint = next_hint(self.sim, orders.selected, orders.destination)
+        bar = pygame.Rect(0, 0, MAP_RECT[2], GUIDE_HEIGHT)
+        pygame.draw.rect(self.screen, theme.PANEL, bar)
+        x = 8
+        for i, name in enumerate(STEPS, start=1):
+            done = hint.step is None or i < hint.step
+            current = hint.step == i
+            color = theme.WARN if current else (theme.OK if done else theme.TEXT_DIM)
+            label = theme.font(11, current).render(f"{i} {name}", True, color)
+            chip = pygame.Rect(x, 4, label.get_width() + 12, 16)
+            pygame.draw.rect(self.screen, color, chip, 1, border_radius=8)
+            self.screen.blit(label, (x + 6, 6))
+            x = chip.right + 6
+        color = {OK: theme.OK, WARN: theme.DANGER}.get(hint.level, theme.TEXT)
+        self.screen.blit(theme.font(14, True).render(hint.text, True, color), (10, 23))
+        pygame.draw.line(self.screen, theme.PANEL_BORDER, bar.bottomleft, bar.bottomright)
+
     def draw_result(self):
         outcome, reason = self.sim.outcome
         info = self.sim.indicators()
         box = pygame.Rect(0, 0, 560, 210)
-        box.center = (MAP_RECT[2] // 2, HEIGHT // 2)
+        box.center = (MAP_RECT[2] // 2, MAP_RECT[1] + MAP_RECT[3] // 2)
         shade = pygame.Surface(box.size, pygame.SRCALPHA)
         shade.fill((10, 12, 16, 225))
         self.screen.blit(shade, box.topleft)
