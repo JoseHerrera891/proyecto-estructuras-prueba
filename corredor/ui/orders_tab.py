@@ -6,6 +6,7 @@ from corredor.domain.catalog import SOLDIER_TYPES
 from corredor.domain.elevated import FOOT, MOTO
 from corredor.sim.engine import PLANNING
 from corredor.ui import theme
+from corredor.ui.transport_hints import ground_hint, heli_hint
 from corredor.ui.widgets import Button, text
 
 ROW = 20
@@ -35,23 +36,25 @@ class OrdersTab:
         self.list_bottom = self.rect.bottom - 150
         ty = self.list_bottom + 34
         half = (w - 10) // 2
-        self.buttons.append(Button((x, ty, half, 28), "Move on foot",
-                                   lambda: self.order(FOOT), enabled=self.can_order))
-        self.buttons.append(Button((x + half + 10, ty, half, 28), "Move by motorbike",
-                                   lambda: self.order(MOTO), enabled=self.can_order))
+        for i, mode in enumerate((FOOT, MOTO)):
+            hint = (lambda m=mode: ground_hint(self.sim, self.selected, self.destination, m))
+            self.buttons.append(Button((x + i * (half + 10), ty, half, 28), mode,
+                                       lambda m=mode: self.order(m),
+                                       enabled=lambda h=hint: h()[0],
+                                       label_fn=lambda h=hint: h()[1]))
         for i, heli_id in enumerate(sorted(self.sim.helicopters)):
             bx = x + (i % 2) * (half + 10)
             by = ty + 36 + (i // 2) * 34
+            hint = (lambda h=heli_id: heli_hint(self.sim, h, self.selected, self.destination))
             self.buttons.append(Button((bx, by, half, 28), f"Fly {heli_id}",
                                        lambda h=heli_id: self.fly(h),
-                                       enabled=self.can_order, color=theme.HELICOPTER))
+                                       enabled=lambda f=hint: f()[0],
+                                       label_fn=lambda f=hint: f()[1],
+                                       color=theme.HELICOPTER))
 
     @property
     def sim(self):
         return self.app.sim
-
-    def can_order(self):
-        return bool(self.selected) and self.destination is not None
 
     def order(self, mode):
         result = self.sim.move(self.selected, self.destination, mode)

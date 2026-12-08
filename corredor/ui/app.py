@@ -94,6 +94,8 @@ class App:
             self.panel.wheel(event.y)
 
     def on_click(self, pos):
+        if self.map.toggle_legend(pos):
+            return
         if self.map.viewport.contains(*pos):
             pid = self.map.position_at(*pos)
             if pid is not None:

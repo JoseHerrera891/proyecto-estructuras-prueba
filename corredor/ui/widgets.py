@@ -6,9 +6,10 @@ from corredor.ui import theme
 
 
 class Button:
-    def __init__(self, rect, label, action, enabled=None, color=None):
+    def __init__(self, rect, label, action, enabled=None, color=None, label_fn=None):
         self.rect = pygame.Rect(rect)
         self.label = label
+        self.label_fn = label_fn  # optional: label computed every frame
         self.action = action
         self.enabled = enabled or (lambda: True)
         self.color = color or theme.ACCENT
@@ -22,7 +23,8 @@ class Button:
         pygame.draw.rect(surface, fill, self.rect, border_radius=4)
         pygame.draw.rect(surface, self.color if active else theme.PANEL_BORDER,
                          self.rect, 1, border_radius=4)
-        text = theme.font(13, True).render(self.label, True,
+        label = self.label_fn() if self.label_fn else self.label
+        text = theme.font(13, True).render(label, True,
                                            theme.TEXT if active else theme.TEXT_DIM)
         surface.blit(text, text.get_rect(center=self.rect.center))
 
