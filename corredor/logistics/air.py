@@ -156,10 +156,14 @@ class AirTransport:
                 self.soldiers[sid].state = IDLE
                 self.soldiers[sid].position = here
         else:
-            count = flight.reserved_at_target
+            # Reserved slots plus any slot that became free during the flight
+            # (free_slots already discounts every other pending reservation).
+            reserved = flight.reserved_at_target
+            extra = min(tower.free_slots, len(flight.aboard) - reserved)
+            count = reserved + max(0, extra)
             dropped, flight.aboard = flight.aboard[:count], flight.aboard[count:]
-            for sid in dropped:
-                tower.arrive(sid, reserved=True)
+            for i, sid in enumerate(dropped):
+                tower.arrive(sid, reserved=i < reserved)
                 self.soldiers[sid].state = IN_TOWER
                 self.soldiers[sid].position = here
                 self.soldiers[sid].next_attack_at = ready_after_arrival(at)
