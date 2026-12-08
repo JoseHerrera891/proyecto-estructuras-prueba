@@ -19,6 +19,9 @@ from tests.test_loader import ADVANCED
 class UiSmokeTest(unittest.TestCase):
     def setUp(self):
         from corredor.ui.app import App
+        global PlanningScreen, ResultScreen
+        from corredor.ui.screens.planning import PlanningScreen
+        from corredor.ui.screens.result import ResultScreen
         self.app = App()
         self.app.on_loaded(Simulation(load_scenario(ADVANCED)))
 
@@ -26,26 +29,37 @@ class UiSmokeTest(unittest.TestCase):
         pygame.quit()
 
     def test_order_flow_through_widgets(self):
-        app, orders = self.app, self.app.panel.orders
+        app = self.app
+        app.draw()                                          # planning screen
+        app.on_key(pygame.K_RETURN)                         # -> battle screen
+        battle = app.current
+        orders = battle.panel.orders
         app.on_click(orders.buttons[1].rect.center)          # buy a sniper
         app.on_click((orders.rect.x + 30, orders.list_top + 5))
         target = app.sim.elevated.position(app.sim.plan.selection.tower_ids[0])
-        app.on_click(app.map.screen(target.x, target.y))
+        app.on_click(battle.map.screen(target.x, target.y))
         self.assertEqual(orders.destination, target.id)
         foot = next(b for b in orders.buttons if b.label == "foot")
         app.on_click(foot.rect.center)
         self.assertTrue(app.message[1], app.message[0])
 
-    def test_every_tab_draws_until_the_end(self):
+    def test_screens_from_planning_to_result(self):
         app = self.app
+        self.assertIsInstance(app.current, PlanningScreen)
+        app.on_key(pygame.K_RETURN)
+        self.assertIs(app.current, app.battle)
         app.on_key(pygame.K_SPACE)
         for tab in ("Orders", "Plan", "Routes", "Log"):
-            app.panel.select(tab)
-            app.sim.advance(40)
+            app.battle.panel.select(tab)
+            app.current.update(40)
             app.draw()
-        app.sim.advance(1000)
-        app.draw()
+        app.current.update(1000)
         self.assertEqual(app.sim.phase, FINISHED)
+        self.assertIsInstance(app.current, ResultScreen)
+        app.draw()
+        app.on_click(app.current.buttons[0].rect.center)    # view battlefield
+        self.assertIs(app.current, app.battle)
+        app.draw()
 
 
 if __name__ == "__main__":
