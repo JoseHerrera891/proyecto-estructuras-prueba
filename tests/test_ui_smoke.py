@@ -32,7 +32,7 @@ class UiSmokeTest(unittest.TestCase):
         target = app.sim.elevated.position(app.sim.plan.selection.tower_ids[0])
         app.on_click(app.map.screen(target.x, target.y))
         self.assertEqual(orders.destination, target.id)
-        foot = next(b for b in orders.buttons if b.label == "Move on foot")
+        foot = next(b for b in orders.buttons if b.label == "foot")
         app.on_click(foot.rect.center)
         self.assertTrue(app.message[1], app.message[0])
 
