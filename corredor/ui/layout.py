@@ -1,0 +1,7 @@
+"""Window size and the rectangles shared by the screens."""
+
+WIDTH, HEIGHT = 1400, 820
+GUIDE_HEIGHT = 44
+MAP_WIDTH = 940
+MAP_RECT = (0, GUIDE_HEIGHT, MAP_WIDTH, HEIGHT - GUIDE_HEIGHT)
+PANEL_RECT = (MAP_WIDTH, 0, WIDTH - MAP_WIDTH, HEIGHT)
