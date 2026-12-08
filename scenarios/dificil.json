@@ -1,0 +1,84 @@
+{
+  "name": "Hard corridor",
+  "params": {"budget": 1000, "k_max": 4, "d0": 30, "alpha": 0.12, "beta": 0.1, "tick": 0.1},
+  "elevated": {
+    "positions": [
+      {"id": "BASE", "x": 100, "y": 96, "kind": "base"},
+      {"id": "WK", "x": 22, "y": 54, "kind": "candidate", "height": 3, "watch_radius": 17},
+      {"id": "XL", "x": 180, "y": 54, "kind": "candidate", "height": 3, "watch_radius": 17},
+      {"id": "NA", "x": 100, "y": 3, "kind": "candidate", "height": 4, "watch_radius": 15},
+      {"id": "MB", "x": 100, "y": 52, "kind": "candidate", "height": 1, "watch_radius": 14},
+      {"id": "SC", "x": 100, "y": 79, "kind": "candidate", "height": 2, "watch_radius": 15},
+      {"id": "T1", "x": 60, "y": 92, "kind": "transit"},
+      {"id": "T2", "x": 140, "y": 92, "kind": "transit"},
+      {"id": "T3", "x": 25, "y": 78, "kind": "transit"},
+      {"id": "T4", "x": 182, "y": 78, "kind": "transit"},
+      {"id": "T5", "x": 195, "y": 5, "kind": "transit"},
+      {"id": "H1", "x": 100, "y": 66, "kind": "heliport"}
+    ],
+    "connections": [
+      {"id": "e1", "from": "BASE", "to": "T1", "foot_time": 18, "moto_time": 7},
+      {"id": "e2", "from": "BASE", "to": "T2", "foot_time": 18, "moto_time": 7},
+      {"id": "e3", "from": "T1", "to": "T3", "foot_time": 25, "moto_time": 10},
+      {"id": "e4", "from": "T3", "to": "WK", "foot_time": 20, "moto_time": 8, "bridge": {"resistance": 1, "rebuild_time": 60, "crew": 2}},
+      {"id": "e5", "from": "T2", "to": "T4", "foot_time": 25, "moto_time": 10},
+      {"id": "e6", "from": "T4", "to": "XL", "foot_time": 20, "moto_time": 8, "bridge": {"resistance": 1, "rebuild_time": 60, "crew": 2}},
+      {"id": "e7", "from": "BASE", "to": "SC", "foot_time": 12, "moto_time": 5},
+      {"id": "e8", "from": "SC", "to": "H1", "foot_time": 10, "moto_time": 4},
+      {"id": "e9", "from": "H1", "to": "MB", "foot_time": 12, "moto_time": 5, "bridge": {"resistance": 2, "rebuild_time": 40, "crew": 1}},
+      {"id": "e10", "from": "T4", "to": "T5", "foot_time": 45, "moto_time": 18},
+      {"id": "e11", "from": "T5", "to": "NA", "foot_time": 50, "moto_time": 20},
+      {"id": "e12", "from": "T1", "to": "SC", "foot_time": 22, "moto_time": 9},
+      {"id": "e13", "from": "SC", "to": "T2", "foot_time": 22, "moto_time": 9}
+    ]
+  },
+  "maze": {
+    "entrance": "E",
+    "exit": "S",
+    "nodes": [
+      {"id": "E", "x": 0, "y": 40},
+      {"id": "K", "x": 38, "y": 40},
+      {"id": "A", "x": 70, "y": 15},
+      {"id": "B", "x": 70, "y": 40},
+      {"id": "C", "x": 70, "y": 65},
+      {"id": "D", "x": 130, "y": 15},
+      {"id": "F", "x": 130, "y": 40},
+      {"id": "G", "x": 130, "y": 65},
+      {"id": "L", "x": 162, "y": 40},
+      {"id": "S", "x": 200, "y": 40}
+    ],
+    "corridors": [
+      {"id": "c1", "from": "E", "to": "K", "length": 38, "speed": 2.2},
+      {"id": "c2", "from": "K", "to": "A", "length": 41, "speed": 2.2},
+      {"id": "c3", "from": "K", "to": "B", "length": 32, "speed": 2.2},
+      {"id": "c4", "from": "K", "to": "C", "length": 41, "speed": 2.2},
+      {"id": "c5", "from": "A", "to": "D", "length": 60, "speed": 2.2},
+      {"id": "c6", "from": "B", "to": "F", "length": 60, "speed": 2.2},
+      {"id": "c7", "from": "C", "to": "G", "length": 60, "speed": 2.2},
+      {"id": "c8", "from": "D", "to": "L", "length": 41, "speed": 2.2},
+      {"id": "c9", "from": "F", "to": "L", "length": 32, "speed": 2.2},
+      {"id": "c10", "from": "G", "to": "L", "length": 41, "speed": 2.2},
+      {"id": "c11", "from": "L", "to": "S", "length": 38, "speed": 2.2},
+      {"id": "c12", "from": "A", "to": "B", "length": 25, "speed": 2.2},
+      {"id": "c13", "from": "B", "to": "C", "length": 25, "speed": 2.2},
+      {"id": "c14", "from": "D", "to": "F", "length": 25, "speed": 2.2},
+      {"id": "c15", "from": "F", "to": "G", "length": 25, "speed": 2.2}
+    ]
+  },
+  "convoy": {"tank": 3, "truck": 3, "robot": 4},
+  "units": {
+    "soldiers": {
+      "infantry": {"cost": 100, "damage": 10, "range": 5, "frequency": 1.0},
+      "sniper": {"cost": 300, "damage": 50, "range": 20, "frequency": 0.5},
+      "gunner": {"cost": 500, "damage": 100, "range": 15, "frequency": 0.2}
+    },
+    "enemies": {
+      "tank": {"hp": 300, "reward": 200},
+      "truck": {"hp": 150, "reward": 120},
+      "robot": {"hp": 80, "reward": 60}
+    }
+  },
+  "helicopters": [
+    {"id": "HX-1", "speed": 12, "cost": 250, "max_uses": 1}
+  ]
+}
