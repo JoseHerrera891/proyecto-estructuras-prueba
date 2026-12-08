@@ -7,7 +7,7 @@ from corredor.domain.elevated import BASE, CANDIDATE, Position
 from corredor.domain.event_log import EventLog
 from corredor.domain.networks import ElevatedNetwork
 from corredor.domain.tower import Tower
-from corredor.domain.units import IN_TOWER, IN_TRANSIT, Soldier
+from corredor.domain.units import IN_TOWER, IN_TRANSIT, Soldier, ready_after_arrival
 from corredor.sim.combat import CombatSystem
 
 
@@ -31,6 +31,17 @@ class CombatTest(unittest.TestCase):
         combat, convoy, _, _ = setup("infantry", {"robot": 1})
         self.assertEqual(combat.resolve(0.0, convoy, (10, 12)), [])
         self.assertEqual(len(combat.resolve(0.1, convoy, (10, 12))), 1)
+
+    def test_arrival_inside_a_tick_attacks_at_its_end(self):
+        combat, convoy, soldier, _ = setup("infantry", {"robot": 1})
+        soldier.next_attack_at = ready_after_arrival(0.05)
+        self.assertEqual(len(combat.resolve(0.1, convoy, (10, 12))), 1)
+
+    def test_arrival_on_the_update_waits_for_the_next(self):
+        combat, convoy, soldier, _ = setup("infantry", {"robot": 1})
+        soldier.next_attack_at = ready_after_arrival(0.1)
+        self.assertEqual(combat.resolve(0.1, convoy, (10, 12)), [])
+        self.assertEqual(len(combat.resolve(0.2, convoy, (10, 12))), 1)
 
     def test_frequency(self):
         combat, convoy, _, _ = setup("infantry", {"tank": 1})

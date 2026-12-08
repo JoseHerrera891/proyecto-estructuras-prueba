@@ -17,7 +17,7 @@ Design decisions:
 
 from corredor.domain.event_log import OpResult
 from corredor.domain.helicopter import Helicopter
-from corredor.domain.units import IDLE, IN_TOWER, IN_TRANSIT
+from corredor.domain.units import IDLE, IN_TOWER, IN_TRANSIT, ready_after_arrival
 from corredor.logistics.ground import validate_group
 
 PICKUP, DELIVER, RETURN = "pickup", "deliver", "return"
@@ -162,7 +162,7 @@ class AirTransport:
                 tower.arrive(sid, reserved=True)
                 self.soldiers[sid].state = IN_TOWER
                 self.soldiers[sid].position = here
-                self.soldiers[sid].next_attack_at = None
+                self.soldiers[sid].next_attack_at = ready_after_arrival(at)
         flight.reserved_at_target = 0
         flight.stops.append((here, dropped))
         extra = f", {len(flight.aboard)} surplus aboard" if flight.aboard else ""
