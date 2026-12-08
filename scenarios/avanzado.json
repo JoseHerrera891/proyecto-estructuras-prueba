@@ -140,6 +140,18 @@
     ]
   },
   "convoy": {"tank": 3, "truck": 4, "robot": 6},
+  "units": {
+    "soldiers": {
+      "infantry": {"cost": 100, "damage": 10, "range": 5, "frequency": 1.0},
+      "sniper": {"cost": 300, "damage": 50, "range": 20, "frequency": 0.5},
+      "gunner": {"cost": 500, "damage": 100, "range": 15, "frequency": 0.2}
+    },
+    "enemies": {
+      "tank": {"hp": 200, "reward": 150},
+      "truck": {"hp": 100, "reward": 100},
+      "robot": {"hp": 50, "reward": 50}
+    }
+  },
   "helicopters": [
     {"id": "HX-1", "speed": 12, "cost": 150, "max_uses": 3},
     {"id": "HX-2", "speed": 9, "cost": 100, "max_uses": 2}
