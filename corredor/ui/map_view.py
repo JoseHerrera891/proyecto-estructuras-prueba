@@ -21,6 +21,8 @@ class MapView:
         self.show_ranges = False
         self.show_labels = True
         self.selected = set()      # highlighted G_E positions
+        self.show_legend = False
+        self.legend_button = pygame.Rect(self.rect.right - 92, self.rect.y + 8, 84, 24)
         self.overlay = pygame.Surface(self.rect.size, pygame.SRCALPHA)
 
     def screen(self, x, y):
@@ -46,7 +48,66 @@ class MapView:
         self._draw_elevated(surface)
         self._draw_positions(surface)
         self._draw_units(surface)
+        self._draw_legend(surface)
         pygame.draw.rect(surface, theme.PANEL_BORDER, self.rect, 1)
+
+    LEGEND = (
+        ("line", theme.MAZE_EDGE, "Maze corridor (convoy)"),
+        ("line", theme.MAZE_COVERED, "Corridor watched by a tower"),
+        ("line", theme.DANGER, "Dangerous corridor (red = more)"),
+        ("thin", theme.ROUTE, "Convoy planned route"),
+        ("thin", theme.PATH, "Path for soldiers"),
+        ("line", theme.BRIDGE, "Bridge (resistance left/max)"),
+        ("dash", theme.BRIDGE_DOWN, "Destroyed bridge"),
+        ("thin", theme.MST, "Minimum spanning tree"),
+        ("square", theme.BASE, "Base: bought soldiers appear here"),
+        ("triangle", theme.TOWER, "Tower: 3 slots (yellow = reserved)"),
+        ("ring", theme.CANDIDATE, "Candidate not chosen"),
+        ("ring", theme.HELIPORT, "Heliport"),
+        ("dot", theme.SOLDIER, "Soldier outside a tower"),
+        ("dot", theme.CONVOY, "Convoy (number = machines alive)"),
+    )
+
+    def toggle_legend(self, pos):
+        """Handle a click on the legend button. True if it was clicked."""
+        if self.legend_button.collidepoint(pos):
+            self.show_legend = not self.show_legend
+            return True
+        return False
+
+    def _draw_legend(self, surface):
+        button = self.legend_button
+        pygame.draw.rect(surface, theme.PANEL, button, border_radius=4)
+        pygame.draw.rect(surface, theme.ACCENT, button, 1, border_radius=4)
+        label = theme.font(12, True).render("Legend " + ("x" if self.show_legend else "?"),
+                                            True, theme.TEXT)
+        surface.blit(label, label.get_rect(center=button.center))
+        if not self.show_legend:
+            return
+        box = pygame.Rect(button.right - 290, button.bottom + 6, 290, 22 + 18 * len(self.LEGEND))
+        shade = pygame.Surface(box.size, pygame.SRCALPHA)
+        shade.fill((20, 24, 30, 235))
+        surface.blit(shade, box.topleft)
+        pygame.draw.rect(surface, theme.PANEL_BORDER, box, 1)
+        y = box.y + 10
+        for shape, color, text in self.LEGEND:
+            cx, cy = box.x + 22, y + 7
+            if shape in ("line", "thin"):
+                pygame.draw.line(surface, color, (cx - 12, cy), (cx + 12, cy),
+                                 5 if shape == "line" else 2)
+            elif shape == "dash":
+                self._dashed(surface, color, (cx - 12, cy), (cx + 12, cy), dash=5)
+            elif shape == "square":
+                pygame.draw.rect(surface, color, (cx - 6, cy - 6, 12, 12))
+            elif shape == "triangle":
+                pygame.draw.polygon(surface, color, [(cx, cy - 7), (cx - 7, cy + 6),
+                                                     (cx + 7, cy + 6)])
+            elif shape == "ring":
+                pygame.draw.circle(surface, color, (cx, cy), 6, 2)
+            else:
+                pygame.draw.circle(surface, color, (cx, cy), 5)
+            surface.blit(theme.font(12).render(text, True, theme.TEXT), (box.x + 44, y))
+            y += 18
 
     def _local(self, x, y):
         sx, sy = self.screen(x, y)
