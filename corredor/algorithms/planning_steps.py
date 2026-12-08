@@ -78,3 +78,44 @@ def mst_steps(elevated, tree):
                           f"time from the base following the tree.{note}",
                           frozenset(e.id for e in accepted)))
     return steps
+
+
+def tower_steps(plan, k_max, d0):
+    tree, selection = plan.tree, plan.selection
+    tree_ids = frozenset(e.id for e in tree.edges)
+    steps = [PlanStep(TOWERS, "Tower selection (greedy)",
+                      "Each round scores every candidate inside the tree with "
+                      f"S(p) = C(p) / (1 + D_T(B,p) / D0), D0 = {d0:g}s. C(p) is the length "
+                      "of corridors it watches that are not covered yet (corridor midpoint "
+                      "within its watch radius). The best positive score wins; ties go to "
+                      "the smaller D_T, then the smaller id.", tree_ids)]
+    towers, covered = [], set()
+    for step in selection.steps:
+        towers.append(step.position_id)
+        covered |= set(step.new_corridors)
+        runner = step.ranking[1] if len(step.ranking) > 1 else None
+        beat = (f" Next best: {runner[0]} with {runner[1]:.2f}." if runner else "")
+        msg = (f"Round {step.round}: {step.position_id} wins with S = "
+               f"{step.new_length:g} / (1 + {step.tree_distance:g} / {d0:g}) = "
+               f"{step.score:.2f}. It watches {', '.join(step.new_corridors)}.{beat}")
+        steps.append(PlanStep(TOWERS, f"Tower round {step.round}", msg, tree_ids,
+                              towers=tuple(towers), covered=frozenset(covered),
+                              focus_tower=step.position_id, scores=dict(step.ranking)))
+    if len(selection.steps) >= k_max:
+        why = f"K = {k_max} towers reached."
+    else:
+        why = "no remaining candidate watches an uncovered corridor."
+    steps.append(PlanStep(DONE, "Plan ready",
+                          f"Selection stops: {why} Towers: {', '.join(towers) or 'none'}. "
+                          f"Coverage {selection.covered_length:g} / "
+                          f"{selection.total_length:g} ({selection.coverage_ratio * 100:.0f}%)."
+                          " Towers cannot move once the battle starts.",
+                          tree_ids, towers=tuple(towers), covered=frozenset(covered)))
+    return steps
+
+
+def planning_steps(sim):
+    """All steps: Kruskal first, then the tower rounds."""
+    plan = sim.plan
+    return (mst_steps(sim.elevated, plan.tree)
+            + tower_steps(plan, sim.params.k_max, sim.params.d0))
