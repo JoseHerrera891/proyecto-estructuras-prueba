@@ -248,7 +248,9 @@ class MapView:
         score = step.scores.get(pos.id)
         if score is not None:
             label = theme.font(11, True).render(f"S={score:.1f}", True, theme.WARN)
-            surface.blit(label, (p[0] - label.get_width() // 2, p[1] + 12))
+            box = label.get_rect(midbottom=(p[0], p[1] - 20))
+            pygame.draw.rect(surface, theme.BG, box.inflate(4, 2))
+            surface.blit(label, box)
 
     def _draw_units(self, surface):
         sim = self.sim
