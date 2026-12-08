@@ -27,18 +27,26 @@ pip install -r requirements.txt
 python main.py
 ```
 
-Presione `L` para elegir un escenario JSON (en `scenarios/` hay dos de ejemplo:
-`basico.json` y `avanzado.json`).
+Presione `L` para elegir un escenario JSON. En `scenarios/` hay tres de ejemplo:
+
+| Escenario | Dificultad |
+|---|---|
+| `basico.json` | fácil: casi cualquier defensa gana |
+| `avanzado.json` | media: más máquinas y más posiciones |
+| `dificil.json` | difícil: máquinas más resistentes, presupuesto corto, puentes que caen con una sola moto y torres lejos de la base; hay que concentrar la defensa en el cuello de botella correcto |
 
 ### Controles
 
 | Acción | Cómo |
 |---|---|
 | Cargar escenario | `L` |
+| Planificación paso a paso | `←` / `→`, `Espacio` (auto), `Fin` (saltar), `Enter` (continuar) |
+| Comprar soldados | clic en la base del mapa, o botones de la pestaña *Orders* |
+| Elegir soldados | clic en la ventana de la posición, o en la lista de *Orders* |
+| Enviar soldados | clic en el destino y elegir a pie, moto o helicóptero en su ventana |
+| Ver detalles | clic en un camino, puente, corredor o en el convoy; `Esc` cierra |
 | Iniciar batalla / pausar | `Espacio` o botón *START BATTLE* |
 | Velocidad del reloj | `+` / `-` |
-| Elegir destino | clic sobre una posición del mapa |
-| Elegir soldados | clic en la lista de la pestaña *Orders* |
 | Mostrar MST, radios, peligro, alcances, nombres | `M`, `R`, `D`, `G`, `N` |
 
 ## Pruebas
