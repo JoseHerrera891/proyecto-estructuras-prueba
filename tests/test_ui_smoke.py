@@ -69,6 +69,27 @@ class UiSmokeTest(unittest.TestCase):
         app.on_key(pygame.K_ESCAPE)
         self.assertFalse(battle.popup.is_open)
 
+    def test_info_cards_on_map_click(self):
+        app = self.app
+        app.on_key(pygame.K_RETURN)
+        battle, sim = app.current, app.sim
+
+        def middle(net, edge):
+            a, b = net.vertex(edge.u), net.vertex(edge.v)
+            pa, pb = battle.map.screen(a.x, a.y), battle.map.screen(b.x, b.y)
+            return ((pa[0] + pb[0]) // 2, (pa[1] + pb[1]) // 2)
+
+        bridge = next(e for e in sim.elevated.edges() if e.data.is_bridge)
+        app.on_click(middle(sim.elevated, bridge))
+        self.assertEqual(battle.card.item, ("connection", bridge.id))
+        app.draw()
+        convoy = battle.map.screen(*sim.convoy.position(sim.maze))
+        app.on_click(convoy)
+        self.assertEqual(battle.card.item, ("convoy", None))
+        app.draw()
+        app.on_key(pygame.K_ESCAPE)
+        self.assertFalse(battle.card.is_open)
+
     def test_planning_steps_navigation(self):
         app = self.app
         planning = app.current
