@@ -1,6 +1,6 @@
 """In-memory scenario produced by the loader."""
 
-from corredor.domain.catalog import TIME_LIMIT
+from corredor.domain.catalog import ENEMY_TYPES, SOLDIER_TYPES, TIME_LIMIT
 
 
 class Params:
@@ -47,7 +47,7 @@ class Scenario:
     """Both graphs plus convoy composition and parameters."""
 
     def __init__(self, name, elevated, maze, params, convoy, helicopters,
-                 source=None):
+                 source=None, soldier_types=None, enemy_types=None):
         self.name = name
         self.elevated = elevated
         self.maze = maze
@@ -55,3 +55,6 @@ class Scenario:
         self.convoy = convoy  # enemy type key -> count
         self.helicopters = helicopters
         self.source = source
+        # Unit stats; default to the statement tables when the JSON omits them.
+        self.soldier_types = soldier_types or dict(SOLDIER_TYPES)
+        self.enemy_types = enemy_types or dict(ENEMY_TYPES)

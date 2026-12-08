@@ -6,13 +6,13 @@ from corredor.domain.units import Machine
 SPAWN_ORDER = ("tank", "truck", "robot")
 
 
-def build_machines(counts):
+def build_machines(counts, enemy_types=ENEMY_TYPES):
     """Machines with ids M01, M02... in tank, truck, robot order."""
     machines, n = [], 0
     for key in SPAWN_ORDER:
         for _ in range(counts.get(key, 0)):
             n += 1
-            machines.append(Machine(f"M{n:02d}", ENEMY_TYPES[key]))
+            machines.append(Machine(f"M{n:02d}", enemy_types[key]))
     return machines
 
 

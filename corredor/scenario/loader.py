@@ -3,7 +3,8 @@
 import json
 
 from corredor.algorithms.traversal import is_connected_pair
-from corredor.domain.catalog import ENEMY_TYPES, TIME_LIMIT
+from corredor.domain.catalog import (ENEMY_TYPES, SOLDIER_TYPES, TIME_LIMIT, EnemyType,
+                                     SoldierType)
 from corredor.domain.elevated import BASE, CANDIDATE, POSITION_KINDS, Connection, Position
 from corredor.domain.maze import Corridor, MazeNode
 from corredor.domain.networks import ElevatedNetwork, MazeNetwork
@@ -169,6 +170,45 @@ def parse_convoy(chk, raw):
     return convoy
 
 
+def parse_units(chk, raw):
+    """Optional unit tables. Keys are fixed (behaviour such as splash belongs
+    to each specialty); numbers default to the statement tables."""
+    soldiers, enemies = dict(SOLDIER_TYPES), dict(ENEMY_TYPES)
+    if raw is None:
+        return soldiers, enemies
+    if not isinstance(raw, dict):
+        chk.fail("units: expected an object")
+        return soldiers, enemies
+    for key, spec in (raw.get("soldiers") or {}).items():
+        where = f"units.soldiers.{key}"
+        base = SOLDIER_TYPES.get(key)
+        if base is None or not isinstance(spec, dict):
+            chk.fail(f"{where}: unknown soldier type or not an object")
+            continue
+        cost = chk.integer(spec.get("cost", base.cost), f"{where}.cost", positive=True)
+        damage = chk.integer(spec.get("damage", base.damage), f"{where}.damage",
+                            positive=True)
+        reach = chk.number(spec.get("range", base.base_range), f"{where}.range",
+                           positive=True)
+        freq = chk.number(spec.get("frequency", base.frequency), f"{where}.frequency",
+                          positive=True)
+        if None not in (cost, damage, reach, freq):
+            soldiers[key] = SoldierType(key, base.name, cost, damage, reach, freq,
+                                        base.splash)
+    for key, spec in (raw.get("enemies") or {}).items():
+        where = f"units.enemies.{key}"
+        base = ENEMY_TYPES.get(key)
+        if base is None or not isinstance(spec, dict):
+            chk.fail(f"{where}: unknown enemy type or not an object")
+            continue
+        hp = chk.integer(spec.get("hp", base.max_hp), f"{where}.hp", positive=True)
+        reward = chk.integer(spec.get("reward", base.reward), f"{where}.reward",
+                             non_negative=True)
+        if None not in (hp, reward):
+            enemies[key] = EnemyType(key, base.name, hp, reward)
+    return soldiers, enemies
+
+
 def parse_helicopters(chk, raw):
     specs, seen = [], set()
     for i, item in enumerate(raw or []):
@@ -195,9 +235,11 @@ def parse_scenario(data, source=None):
     params = parse_params(chk, data.get("params"))
     convoy = parse_convoy(chk, chk.field(data, "convoy", "root"))
     helicopters = parse_helicopters(chk, data.get("helicopters"))
+    soldier_types, enemy_types = parse_units(chk, data.get("units"))
     chk.raise_if_errors()
     name = data.get("name") or (source or "scenario")
-    return Scenario(name, elevated, maze, params, convoy, helicopters, source)
+    return Scenario(name, elevated, maze, params, convoy, helicopters, source,
+                    soldier_types, enemy_types)
 
 
 def load_scenario(path):

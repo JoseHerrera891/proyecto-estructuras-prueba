@@ -6,7 +6,8 @@ from corredor.domain.units import Soldier
 
 
 class Armory:
-    def __init__(self, budget, base_id, soldiers, log):
+    def __init__(self, budget, base_id, soldiers, log, soldier_types=SOLDIER_TYPES):
+        self.types = soldier_types  # catalog of the loaded scenario
         self.budget = budget
         self.base_id = base_id
         self.soldiers = soldiers  # shared dict: soldier id -> Soldier
@@ -14,7 +15,7 @@ class Armory:
         self._counter = 0
 
     def recruit(self, type_key, now):
-        kind = SOLDIER_TYPES.get(type_key)
+        kind = self.types.get(type_key)
         if kind is None:
             return OpResult.fail(f"unknown soldier type '{type_key}'")
         if not self.budget.can_afford(kind.cost):
