@@ -7,6 +7,14 @@ IN_TRANSIT = "in_transit"
 STOPPED = "stopped"      # waiting on a vertex because no route exists
 REBUILDING = "rebuilding"  # part of a bridge rebuild crew, busy until it ends
 
+# A soldier may attack from the first combat update strictly after it arrived.
+ARRIVAL_GAP = 1e-6
+
+
+def ready_after_arrival(arrival_time):
+    """next_attack_at for a soldier that has just entered a tower."""
+    return arrival_time + ARRIVAL_GAP
+
 
 class Soldier:
     """A purchased defender. It occupies exactly one place at a time."""

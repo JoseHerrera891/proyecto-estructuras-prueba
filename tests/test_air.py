@@ -59,6 +59,19 @@ class AirTransportTest(unittest.TestCase):
         self.assertEqual(towers["T2"].occupants, [])
         self.assertTrue(all(soldiers[s].state == IN_TOWER for s in ids))
 
+    def test_uses_room_freed_during_the_flight(self):
+        air, armory, towers, soldiers, _ = world()
+        towers["T2"].reserve(3)              # T2 full when the flight departs
+        for other in ("T1", "T3"):
+            towers[other].reserve(3)
+        ids = buy(armory, 2)
+        air.request("X", ids, "T2", 0)
+        air.update(1)
+        towers["T2"].cancel_reservation(2)   # two slots free up mid flight
+        air.update(100)
+        self.assertEqual(sorted(towers["T2"].occupants), sorted(ids))
+        self.assertTrue(all(soldiers[s].state == IN_TOWER for s in ids))
+
     def test_unplaced_soldiers_return_to_base(self):
         air, armory, towers, soldiers, _ = world()
         for tower in towers.values():

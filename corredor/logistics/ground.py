@@ -8,7 +8,7 @@ by leg (one edge per leg) on the logical clock.
 from corredor.domain.catalog import MOTO_CAPACITY
 from corredor.domain.elevated import FOOT, MOTO
 from corredor.domain.event_log import OpResult
-from corredor.domain.units import IDLE, IN_TOWER, IN_TRANSIT, STOPPED
+from corredor.domain.units import IDLE, IN_TOWER, IN_TRANSIT, STOPPED, ready_after_arrival
 from corredor.logistics.routing import ground_route
 
 ORDERABLE = (IDLE, IN_TOWER)
@@ -199,7 +199,7 @@ class GroundTransport:
             if tower is not None:
                 tower.arrive(sid, reserved=True)
                 soldier.state = IN_TOWER
-                soldier.next_attack_at = None  # combat picks the next update
+                soldier.next_attack_at = ready_after_arrival(at)
             else:
                 soldier.state = IDLE
         self.transfers.remove(transfer)

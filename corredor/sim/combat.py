@@ -9,6 +9,8 @@
 
 import math
 
+from corredor.domain.units import ready_after_arrival
+
 EPS = 1e-9
 
 
@@ -57,7 +59,7 @@ class CombatSystem:
                 if not soldier.can_attack:
                     continue
                 if soldier.next_attack_at is None:
-                    soldier.next_attack_at = now + self.tick  # next update
+                    soldier.next_attack_at = ready_after_arrival(now)
                     continue
                 if now + EPS < soldier.next_attack_at:
                     continue
