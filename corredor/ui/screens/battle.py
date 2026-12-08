@@ -8,6 +8,7 @@ import pygame
 
 from corredor.sim.engine import FINISHED, RUNNING
 from corredor.ui import theme
+from corredor.ui.card_view import CardView
 from corredor.ui.guide import OK, WARN, next_hint
 from corredor.ui.layout import GUIDE_HEIGHT, HEIGHT, MAP_RECT, MAP_WIDTH, PANEL_RECT
 from corredor.ui.map_popup import MapPopup
@@ -25,6 +26,7 @@ class BattleScreen(Screen):
         self.map = MapView(app.sim, MAP_RECT)
         self.panel = SidePanel(app, PANEL_RECT)
         self.popup = MapPopup(app, self.panel.orders, MAP_RECT)
+        self.card = CardView(MAP_RECT)
         self.paused = False
         self.speed_index = 1
         self.result_shown = False
@@ -45,11 +47,15 @@ class BattleScreen(Screen):
             return
         if self.map.viewport.contains(*pos):
             pid = self.map.position_at(*pos)
+            self.card.close()
             if pid is not None:
                 self.popup.open(pid, pos)
                 self.map.selected = {pid}
-            else:
-                self.popup.close()
+                return
+            self.popup.close()
+            item = self.map.item_at(*pos)
+            if item is not None:
+                self.card.open(item, pos)
         else:
             self.panel.click(pos)
 
@@ -57,6 +63,7 @@ class BattleScreen(Screen):
         sim = self.sim
         if key == pygame.K_ESCAPE:
             self.popup.close()
+            self.card.close()
         elif key == pygame.K_RETURN and sim.phase == FINISHED:
             self.app.show_result()
         elif key == pygame.K_SPACE:
@@ -93,6 +100,7 @@ class BattleScreen(Screen):
         self.panel.draw(surface, mouse)
         self.draw_status(surface)
         self.popup.draw(surface, mouse)
+        self.card.draw(surface, self.sim)
 
     def draw_guide(self, surface):
         """Bar above the map: the five preparation steps and what to do now."""
