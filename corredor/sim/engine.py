@@ -39,7 +39,9 @@ class Simulation:
         self.towers = self.plan.towers
         self.soldiers = {}
         self.budget = Budget(self.params.budget)
-        self.armory = Armory(self.budget, self.elevated.base_id, self.soldiers, self.log)
+        self.soldier_types = scenario.soldier_types
+        self.armory = Armory(self.budget, self.elevated.base_id, self.soldiers, self.log,
+                             self.soldier_types)
         self.bridges = BridgeMaintenance(self.elevated, self.log, self.soldiers,
                                          self.elevated.base_id)
         self.ground = GroundTransport(self.elevated, self.towers, self.soldiers,
@@ -50,7 +52,8 @@ class Simulation:
         self.combat = CombatSystem(self.elevated, self.towers, self.soldiers,
                                    self.budget, self.params.beta, self.params.tick,
                                    self.log)
-        self.convoy = Convoy(build_machines(scenario.convoy), self.maze.entrance)
+        self.convoy = Convoy(build_machines(scenario.convoy, scenario.enemy_types),
+                             self.maze.entrance)
         self.time = 0.0
         self.ticks = 0
         self._pending = 0.0

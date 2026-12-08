@@ -5,7 +5,6 @@ returned text in a bar above the map; it updates by itself as the state
 changes.
 """
 
-from corredor.domain.catalog import SOLDIER_TYPES
 from corredor.domain.units import IDLE, IN_TOWER, IN_TRANSIT, REBUILDING, STOPPED
 from corredor.sim.engine import FINISHED, PLANNING
 
@@ -38,7 +37,7 @@ def next_hint(sim, selected, destination):
     if sim.phase == FINISHED:
         return Hint(None, f"{sim.outcome[0]}. Press L to load another scenario.", OK)
 
-    cheapest = min(t.cost for t in SOLDIER_TYPES.values())
+    cheapest = min(t.cost for t in sim.soldier_types.values())
     soldiers = list(sim.soldiers.values())
     orderable = [s for s in soldiers if s.state in (IDLE, IN_TOWER)]
     garrisoned = [s for s in soldiers if s.state == IN_TOWER]

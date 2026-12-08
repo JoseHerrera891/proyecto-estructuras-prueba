@@ -2,7 +2,6 @@
 
 import pygame
 
-from corredor.domain.catalog import SOLDIER_TYPES
 from corredor.domain.elevated import FOOT, MOTO
 from corredor.sim.engine import PLANNING
 from corredor.ui import theme
@@ -23,7 +22,7 @@ class OrdersTab:
         self.buttons = []
         bw = (w - 20) // 3
         for i, key in enumerate(("infantry", "sniper", "gunner")):
-            kind = SOLDIER_TYPES[key]
+            kind = self.sim.soldier_types[key]
             self.buttons.append(Button((x + i * (bw + 10), y, bw, 28),
                                        f"{kind.name} ${kind.cost}",
                                        lambda k=key: self.app.report(self.sim.recruit(k)),
