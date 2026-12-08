@@ -45,23 +45,23 @@ def next_hint(sim, selected, destination):
 
     if selected and destination:
         return Hint(4, f"Step 4: send {', '.join(selected)} to {destination}: "
-                       f"choose foot, motorbike or a helicopter (buttons at the right).")
+                       f"pick foot, moto or a helicopter in the popup (or at the right).")
     if selected:
         return Hint(3, "Step 3: click the destination on the map "
-                       "(the yellow triangles are the towers).")
+                       "(yellow triangles = towers); its popup shows how to get there.")
 
     if sim.phase == PLANNING:
         if not soldiers:
-            return Hint(1, "Step 1: buy a soldier with the buttons at the right "
-                           "(it appears at the blue base).")
+            return Hint(1, "Step 1: click the blue base square to buy a soldier "
+                           "(or use the buttons at the right).")
         idle = [s for s in orderable if s.state == IDLE]
         if idle:
-            return Hint(2, "Step 2: click a soldier in the list to select it "
+            return Hint(2, "Step 2: click a soldier in the base popup (or the list) to select it "
                            f"({len(idle)} waiting at the base).")
         if garrisoned or on_the_way:
             return Hint(5, "Step 5: press START BATTLE (or Space) when you are ready. "
                            "You can keep buying soldiers during the battle.", OK)
-        return Hint(1, "Step 1: buy a soldier with the buttons at the right.")
+        return Hint(1, "Step 1: click the blue base square to buy a soldier.")
 
     notes = _warnings(sim)
     if notes:
