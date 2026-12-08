@@ -45,6 +45,11 @@ SOLDIER_COLORS = {
 _fonts = {}
 
 
+def reset_fonts():
+    """Forget cached fonts; they die when pygame is quit and re-initialised."""
+    _fonts.clear()
+
+
 def font(size=14, bold=False):
     key = (size, bold)
     if key not in _fonts:
