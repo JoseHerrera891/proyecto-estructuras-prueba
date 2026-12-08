@@ -16,8 +16,11 @@ from corredor.structures.union_find import UnionFind
 
 
 class SpanningTree:
-    def __init__(self, root, vertices, edges):
+    def __init__(self, root, vertices, edges, trace=()):
         self.root = root
+        # Every edge Kruskal examined, in order: (edge, accepted). Used to replay
+        # and explain the construction step by step.
+        self.trace = list(trace)
         self.vertices = vertices          # set of vertex ids in T_E
         self.edges = edges                # list of Edge objects in T_E
         self.adjacency = {v: [] for v in vertices}
@@ -69,13 +72,16 @@ def kruskal_base_tree(elevated):
         heap.push((weight, a, b, edge.id), edge)
 
     forest = UnionFind(elevated.vertex_ids())
-    chosen = []
+    chosen, trace = [], []
     while heap:
         _, edge = heap.pop()
-        if forest.union(edge.u, edge.v):
+        accepted = forest.union(edge.u, edge.v)
+        trace.append((edge, accepted))
+        if accepted:
             chosen.append(edge)
 
     root_set = forest.find(root)
     vertices = {v for v in elevated.vertex_ids() if forest.find(v) == root_set}
     tree_edges = [e for e in chosen if e.u in vertices]
-    return SpanningTree(root, vertices, tree_edges)
+    trace = [(e, ok) for e, ok in trace if e.u in vertices]
+    return SpanningTree(root, vertices, tree_edges, trace)
