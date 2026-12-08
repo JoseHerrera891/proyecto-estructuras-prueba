@@ -33,7 +33,10 @@ Presione `L` para elegir un escenario JSON. En `scenarios/` hay tres de ejemplo:
 |---|---|
 | `basico.json` | fácil: casi cualquier defensa gana |
 | `avanzado.json` | media: más máquinas y más posiciones |
-| `dificil.json` | difícil: máquinas más resistentes, presupuesto corto, puentes que caen con una sola moto y torres lejos de la base; hay que concentrar la defensa en el cuello de botella correcto |
+| `dificil.json` | difícil: presupuesto de 600, convoy rápido, puentes que caen con una sola moto y torres lejos de la base; el convoy esquiva la torre central y hay que defender el cuello de botella correcto |
+
+Los tres usan las tablas de soldados y máquinas del enunciado; solo cambian el mapa,
+el presupuesto, la cantidad de máquinas y los parámetros.
 
 ### Controles
 
