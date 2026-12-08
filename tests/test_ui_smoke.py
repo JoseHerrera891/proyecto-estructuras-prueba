@@ -10,6 +10,7 @@ try:
 except ImportError:  # pragma: no cover - pygame is optional for logic tests
     pygame = None
 
+from corredor.domain.units import IN_TRANSIT
 from corredor.scenario.loader import load_scenario
 from corredor.sim.engine import FINISHED, Simulation
 from tests.test_loader import ADVANCED
@@ -42,6 +43,31 @@ class UiSmokeTest(unittest.TestCase):
         foot = next(b for b in orders.buttons if b.label == "foot")
         app.on_click(foot.rect.center)
         self.assertTrue(app.message[1], app.message[0])
+
+    def test_orders_from_map_popup(self):
+        app = self.app
+        app.on_key(pygame.K_RETURN)
+        battle, sim = app.current, app.sim
+        base = next(p for p in sim.elevated.positions() if p.kind == "base")
+        app.on_click(battle.map.screen(base.x, base.y))
+        self.assertEqual(battle.popup.position, base.id)
+        buttons, _ = battle.popup.layout()
+        app.on_click(buttons[0].rect.center)                # buy infantry
+        _, rows = battle.popup.layout()
+        app.on_click(rows[0][0].center)                     # select it
+        sid = rows[0][1]
+        self.assertEqual(battle.panel.orders.selected, [sid])
+        target = sim.elevated.position(sim.plan.selection.tower_ids[0])
+        app.on_click(battle.map.screen(target.x, target.y))
+        self.assertEqual(battle.popup.position, target.id)
+        app.draw()
+        buttons, _ = battle.popup.layout()
+        app.on_click(buttons[0].rect.center)                # send on foot
+        self.assertTrue(app.message[1], app.message[0])
+        self.assertEqual(sim.soldiers[sid].state, IN_TRANSIT)
+        self.assertEqual(battle.panel.orders.selected, [])
+        app.on_key(pygame.K_ESCAPE)
+        self.assertFalse(battle.popup.is_open)
 
     def test_planning_steps_navigation(self):
         app = self.app
