@@ -43,6 +43,14 @@ class MstTest(unittest.TestCase):
         self.assertIn("bp", [e.id for e in tree.edges])
         self.assertNotIn("bq", [e.id for e in tree.edges])
 
+    def test_trace_replays_kruskal(self):
+        tree = kruskal_base_tree(diamond())
+        self.assertEqual([(e.id, ok) for e, ok in tree.trace],
+                         [("bq", True), ("pr", True), ("qr", True),
+                          ("bp", False), ("pq", False)])
+        self.assertEqual([e.id for e, ok in tree.trace if ok],
+                         [e.id for e in tree.edges])
+
     def test_moto_only_edges_ignored(self):
         net = diamond()
         net.add_connection("B", "Z", Connection("bz", moto_time=1))

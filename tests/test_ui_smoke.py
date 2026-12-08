@@ -43,6 +43,30 @@ class UiSmokeTest(unittest.TestCase):
         app.on_click(foot.rect.center)
         self.assertTrue(app.message[1], app.message[0])
 
+    def test_planning_steps_navigation(self):
+        app = self.app
+        planning = app.current
+        self.assertEqual(planning.index, 0)
+        app.on_key(pygame.K_RIGHT)
+        self.assertEqual(planning.index, 1)
+        self.assertIs(planning.map.reveal, planning.steps[1])
+        app.on_key(pygame.K_LEFT)
+        app.on_key(pygame.K_LEFT)                           # stays on the first step
+        self.assertEqual(planning.index, 0)
+        app.on_key(pygame.K_SPACE)                          # autoplay
+        planning.update(1.3)
+        self.assertEqual(planning.index, 1)
+        app.on_click(planning.buttons[3].rect.center)       # skip to the end
+        self.assertEqual(planning.index, len(planning.steps) - 1)
+        self.assertFalse(planning.playing)
+        for i in range(len(planning.steps)):
+            planning.index = i
+            planning._show()
+            app.draw()
+        app.on_click(planning.buttons[4].rect.center)       # prepare the defense
+        self.assertIs(app.current, app.battle)
+        self.assertIsNone(app.battle.map.reveal)
+
     def test_screens_from_planning_to_result(self):
         app = self.app
         self.assertIsInstance(app.current, PlanningScreen)

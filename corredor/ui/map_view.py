@@ -21,6 +21,7 @@ class MapView:
         self.show_ranges = False
         self.show_labels = True
         self.selected = set()      # highlighted G_E positions
+        self.reveal = None         # PlanStep: draw the plan only up to this step
         self.show_legend = False
         self.legend_button = pygame.Rect(self.rect.right - 92, self.rect.y + 8, 84, 24)
         self.overlay = pygame.Surface(self.rect.size, pygame.SRCALPHA)
@@ -131,7 +132,7 @@ class MapView:
 
     def _draw_maze(self, surface):
         sim, maze = self.sim, self.sim.maze
-        covered = sim.plan.selection.covered
+        covered = self.reveal.covered if self.reveal else sim.plan.selection.covered
         worst = max((w.weight / w.travel_time for w in sim.weights.values()), default=1)
         for edge in maze.edges():
             a, b = maze.node(edge.u), maze.node(edge.v)
@@ -161,7 +162,10 @@ class MapView:
 
     def _draw_elevated(self, surface):
         sim, net = self.sim, self.sim.elevated
-        tree_ids = {e.id for e in sim.plan.tree.edges}
+        if self.reveal:
+            tree_ids = self.reveal.tree_edges
+        else:
+            tree_ids = {e.id for e in sim.plan.tree.edges}
         for edge in net.edges():
             conn = edge.data
             a, b = net.position(edge.u), net.position(edge.v)
@@ -183,7 +187,12 @@ class MapView:
                 color = theme.PATH if conn.foot_time is not None else theme.MOTO_ONLY
                 pygame.draw.line(surface, color, pa, pb, 2)
             if self.show_mst and edge.id in tree_ids:
-                pygame.draw.line(surface, theme.MST, pa, pb, 1)
+                pygame.draw.line(surface, theme.MST, pa, pb, 3 if self.reveal else 1)
+            if self.reveal and edge.id == self.reveal.focus_edge:
+                color = theme.MST if self.reveal.focus_ok else theme.DANGER
+                pygame.draw.line(surface, color, pa, pb, 7)
+                mid = ((pa[0] + pb[0]) // 2, (pa[1] + pb[1]) // 2)
+                pygame.draw.circle(surface, color, mid, 14, 2)
 
     def _draw_positions(self, surface):
         sim = self.sim
@@ -193,6 +202,8 @@ class MapView:
             outside = not sim.plan.tree.contains(pos.id)
             if pos.kind == BASE:
                 pygame.draw.rect(surface, theme.BASE, (p[0] - 9, p[1] - 9, 18, 18))
+            elif self.reveal:
+                self._draw_revealed(surface, pos, p, outside)
             elif pos.id in sim.towers:
                 tower = sim.towers[pos.id]
                 pygame.draw.polygon(surface, theme.TOWER, [(p[0], p[1] - 12),
@@ -218,6 +229,28 @@ class MapView:
                 pygame.draw.circle(surface, theme.ACCENT, p, 15, 2)
             if self.show_labels:
                 surface.blit(small.render(pos.id, True, theme.TEXT_DIM), (p[0] + 10, p[1] - 6))
+
+    def _draw_revealed(self, surface, pos, p, outside):
+        """A position as the planning step shows it: chosen tower or candidate."""
+        step = self.reveal
+        if pos.id in step.towers:
+            pygame.draw.polygon(surface, theme.TOWER, [(p[0], p[1] - 12),
+                                (p[0] - 10, p[1] + 8), (p[0] + 10, p[1] + 8)])
+        elif pos.kind == CANDIDATE:
+            color = theme.PANEL_BORDER if outside else theme.CANDIDATE
+            pygame.draw.circle(surface, color, p, 7, 2)
+        elif pos.kind == HELIPORT:
+            pygame.draw.circle(surface, theme.HELIPORT, p, 9, 2)
+        else:
+            pygame.draw.circle(surface, theme.TRANSIT, p, 4)
+        if pos.id == step.focus_tower:
+            pygame.draw.circle(surface, theme.TOWER, p, 18, 3)
+        score = step.scores.get(pos.id)
+        if score is not None:
+            label = theme.font(11, True).render(f"S={score:.1f}", True, theme.WARN)
+            box = label.get_rect(midbottom=(p[0], p[1] - 20))
+            pygame.draw.rect(surface, theme.BG, box.inflate(4, 2))
+            surface.blit(label, box)
 
     def _draw_units(self, surface):
         sim = self.sim
