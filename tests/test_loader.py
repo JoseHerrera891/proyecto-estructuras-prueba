@@ -51,6 +51,32 @@ class LoaderTest(unittest.TestCase):
         data["params"]["time_limit"] = 120
         self.assert_invalid(data, "fixed at 300")
 
+    def test_units_from_json(self):
+        data = basic_data()
+        data["units"]["soldiers"]["sniper"]["cost"] = 250
+        data["units"]["enemies"]["tank"]["hp"] = 300
+        scenario = parse_scenario(data)
+        self.assertEqual(scenario.soldier_types["sniper"].cost, 250)
+        self.assertEqual(scenario.enemy_types["tank"].max_hp, 300)
+        self.assertTrue(scenario.soldier_types["gunner"].splash)
+
+    def test_units_default_to_statement_tables(self):
+        data = basic_data()
+        del data["units"]
+        scenario = parse_scenario(data)
+        self.assertEqual(scenario.soldier_types["infantry"].cost, 100)
+        self.assertEqual(scenario.enemy_types["robot"].reward, 50)
+
+    def test_units_validation(self):
+        data = basic_data()
+        data["units"]["soldiers"]["wizard"] = {"cost": 1}
+        data["units"]["enemies"]["truck"]["hp"] = 0
+        with self.assertRaises(ScenarioError) as ctx:
+            parse_scenario(data)
+        joined = "\n".join(ctx.exception.errors)
+        self.assertIn("unknown soldier type", joined)
+        self.assertIn("truck.hp: must be positive", joined)
+
     def test_second_base_rejected(self):
         data = basic_data()
         data["elevated"]["positions"][7]["kind"] = "base"
